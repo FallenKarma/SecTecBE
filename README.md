@@ -109,6 +109,14 @@ da esporre nelle API. Non vengono inseriti utenti o ruoli predefiniti. La migraz
 inserisce i 46 permessi CRUD senza assegnarli automaticamente.
 Il caricamento degli utenti, dei ruoli e dei permessi per Spring Security avviene nel database.
 
+## Creazione utenti da amministratore
+
+La pagina Utenti permette agli admin di creare account attivi con più ruoli e
+password temporanea generata automaticamente. Sono inclusi invio e-mail, reinvio
+in caso di errore SMTP e cambio obbligatorio al primo accesso.
+Il [report di intervento](docs/admin-user-creation-report.md) descrive API,
+transazioni, sicurezza, test e istruzioni Mailpit.
+
 ## API di autenticazione
 
 Sono disponibili anche [registrazione, verifica email e reset password](docs/account-lifecycle.md),

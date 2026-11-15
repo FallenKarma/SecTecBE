@@ -1,10 +1,13 @@
 package it.sectec.platform.installation.dto;
 
-import jakarta.validation.constraints.*;
-import java.util.UUID;
-import java.time.Instant;
-import java.time.LocalDate;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.UUID;
 
 public final class ImpiantoDto {
     private ImpiantoDto() {}
@@ -22,6 +25,7 @@ public final class ImpiantoDto {
             @Digits(integer = 3, fraction = 6) BigDecimal longitudine,
             @Digits(integer = 3, fraction = 6) BigDecimal latitudine,
             @NotBlank @Size(max = 255) String comune,
+            LocalDate dataInstallazione,
             java.util.List<@NotNull UUID> clientiIds) {}
     public record Response(UUID id,
             UUID tipoImpiantoId,
@@ -33,6 +37,7 @@ public final class ImpiantoDto {
             String codiceSim,
             BigDecimal longitudine,
             BigDecimal latitudine,
-            String comune) {}
+            String comune,
+            LocalDate dataInstallazione) {}
 }
 

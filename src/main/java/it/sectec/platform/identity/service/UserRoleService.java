@@ -35,11 +35,11 @@ public class UserRoleService extends CrudService<UserRole, Request, Response> {
     public Response get(UUID id) { return super.get(id); }
 
     @Override
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_USER_ROLE_WRITE')")
     public Response create(Request request) { return super.create(request); }
 
     @Override
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_USER_ROLE_WRITE')")
     public Response update(UUID id, Request request) { return super.update(id, request); }
 
     @Override

@@ -69,7 +69,7 @@ public class UserService extends CrudService<User, Request, Response> {
     public Response get(UUID id) { return super.get(id); }
 
     @Override
-    @PreAuthorize("hasAuthority('PERM_USER_WRITE')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_USER_WRITE')")
     public Response create(Request request) { return super.create(request); }
 
     @Override

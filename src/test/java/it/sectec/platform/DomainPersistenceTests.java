@@ -96,7 +96,7 @@ class DomainPersistenceTests {
         var otherCliente = save(new Cliente(null, null, null, null, null, null, null, "Anna", "Verdi", null, null));
         var tipoImpianto = save(new TipoImpianto("Allarme"));
         var impianto = save(new Impianto(tipoImpianto, "Via Roma 1", "00100", "Casa", null, null, null,
-                new BigDecimal("12.123456"), new BigDecimal("41.123456"), "Roma"));
+                new BigDecimal("12.123456"), new BigDecimal("41.123456"), "Roma", null));
         var clienteImpianto = save(new ClienteImpianto(cliente, impianto));
         save(new ClienteImpianto(otherCliente, impianto));
         var categoria = save(new Categoria("Sensori", null));
@@ -143,7 +143,7 @@ class DomainPersistenceTests {
     void databaseRejectsDuplicateClientInstallationLink() {
         var cliente = save(new Cliente(null, null, null, null, null, null, null, "Mario", "Rossi", null, null));
         var tipo = save(new TipoImpianto("Allarme"));
-        var impianto = save(new Impianto(tipo, "Via Roma 1", "00100", "Casa", null, null, null, null, null, "Roma"));
+        var impianto = save(new Impianto(tipo, "Via Roma 1", "00100", "Casa", null, null, null, null, null, "Roma", null));
         save(new ClienteImpianto(cliente, impianto));
         em.flush();
         assertThatThrownBy(() -> jdbc.update("insert into cliente_impianto (id,id_cliente,id_impianto) values (?,?,?)",

@@ -1,6 +1,8 @@
 package it.sectec.platform.identity.controller;
 
 import it.sectec.platform.security.AccountPrincipal;
+import it.sectec.platform.identity.dto.ProvisionUserDto;
+import it.sectec.platform.identity.service.UserProvisioningService;
 import it.sectec.platform.security.ApiSecurityError;
 import jakarta.servlet.http.*;
 import jakarta.validation.Valid;
@@ -22,15 +24,18 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/auth")
 public class AuthController {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AuthController.class);
+    private final UserProvisioningService provisioning;
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository contexts;
     private final SessionAuthenticationStrategy sessions;
 
     public AuthController(AuthenticationManager authenticationManager,
-                          SecurityContextRepository contexts, SessionAuthenticationStrategy sessions) {
+                          SecurityContextRepository contexts, SessionAuthenticationStrategy sessions,
+                          UserProvisioningService provisioning) {
         this.authenticationManager = authenticationManager;
         this.contexts = contexts;
         this.sessions = sessions;
+        this.provisioning = provisioning;
     }
 
     @GetMapping("/csrf")
@@ -69,6 +74,19 @@ public class AuthController {
     @PreAuthorize("isAuthenticated()")
     public AccountPrincipal.Profile me(@AuthenticationPrincipal AccountPrincipal principal) {
         return principal.profile();
+    }
+
+    @PostMapping("/change-password")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> changePassword(@AuthenticationPrincipal AccountPrincipal principal,
+            @Valid @RequestBody ProvisionUserDto.ChangePassword input,
+            HttpServletRequest request) {
+        provisioning.changePassword(principal.profile().id(), input);
+        // The current session is closed immediately; other sessions are revoked by version.
+        var session = request.getSession(false);
+        if (session != null) session.invalidate();
+        SecurityContextHolder.clearContext();
+        return ResponseEntity.noContent().build();
     }
 
     public record LoginRequest(@NotBlank @Size(max = 254) String email,

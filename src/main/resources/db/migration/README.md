@@ -43,3 +43,8 @@ interventi rimangono invariati; più assistenze sullo stesso impianto sono ammes
 Se un articolo coperto non ha impianto, la migrazione si interrompe senza
 cancellare dati: associare tali articoli all'impianto corretto e riprovare.
 Non si modificano le migrazioni già applicate e non si reimposta il database.
+
+V10 aggiunge `impianto.data_installazione` come DATE facoltativa, senza vincoli
+sul passato o sul futuro. Gli impianti esistenti mantengono il valore NULL.
+
+- V11 aggiunge `app_user.password_change_required` (default false) per il cambio obbligatorio della password degli utenti creati dal nuovo flusso amministrativo.

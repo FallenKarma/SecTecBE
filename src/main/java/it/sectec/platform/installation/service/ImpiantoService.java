@@ -122,7 +122,7 @@ public class ImpiantoService extends CrudService<Impianto, Request, Response> {
                 request.codiceSim(),
                 null,
                 null,
-                request.comune());
+                request.comune(), request.dataInstallazione());
         geocode(entity);
         return entity;
     }
@@ -140,6 +140,7 @@ public class ImpiantoService extends CrudService<Impianto, Request, Response> {
         entity.setNumeroSim(request.numeroSim());
         entity.setCodiceSim(request.codiceSim());
         entity.setComune(request.comune());
+        entity.setDataInstallazione(request.dataInstallazione());
         if (addressChanged) geocode(entity);
     }
 
@@ -186,7 +187,7 @@ public class ImpiantoService extends CrudService<Impianto, Request, Response> {
                 entity.getCodiceSim(),
                 entity.getLongitudine(),
                 entity.getLatitudine(),
-                entity.getComune());
+                entity.getComune(), entity.getDataInstallazione());
     }
 }
 

@@ -62,6 +62,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/verify-email", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/change-password", "/api/v1/users/*/welcome-email").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/clienti/*/impianti").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/impianti/*/coordinate/ricalcola").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/impianti/*/clienti").authenticated()

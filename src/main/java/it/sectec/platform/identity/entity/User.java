@@ -17,6 +17,12 @@ public class User {
     public long getCredentialsVersion() { return credentialsVersion; }
     public void invalidateCredentials() { credentialsVersion++; }
 
+    @Column(name = "password_change_required", nullable = false)
+    private boolean passwordChangeRequired;
+
+    public boolean isPasswordChangeRequired() { return passwordChangeRequired; }
+    public void setPasswordChangeRequired(boolean value) { passwordChangeRequired = value; }
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;

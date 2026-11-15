@@ -1,15 +1,18 @@
 package it.sectec.platform.inventory.service;
 
-import it.sectec.platform.inventory.entity.Articolo;
 import it.sectec.platform.catalog.entity.TipoArticolo;
 import it.sectec.platform.installation.entity.Impianto;
-import it.sectec.platform.inventory.dto.ArticoloDto.*;
+import it.sectec.platform.inventory.dto.ArticoloDto.Request;
+import it.sectec.platform.inventory.dto.ArticoloDto.Response;
+import it.sectec.platform.inventory.entity.Articolo;
 import it.sectec.platform.inventory.repository.ArticoloRepository;
-import it.sectec.platform.shared.crud.*;
-import java.util.UUID;
+import it.sectec.platform.shared.crud.CrudService;
+import it.sectec.platform.shared.crud.EntityReferences;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.access.prepost.PreAuthorize;
+
+import java.util.UUID;
 
 @Service
 @Transactional

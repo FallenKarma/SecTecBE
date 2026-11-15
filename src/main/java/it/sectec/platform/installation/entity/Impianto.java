@@ -1,8 +1,13 @@
 package it.sectec.platform.installation.entity;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
@@ -55,10 +60,13 @@ public class Impianto {
     @Column(name = "comune", nullable = false, length = 255)
     private String comune;
 
+    @Column(name = "data_installazione", nullable = true)
+    private LocalDate dataInstallazione;
+
     protected Impianto() {
     }
 
-    public Impianto(TipoImpianto tipoImpianto, String indirizzo, String cap, String nome, String descrizione, String numeroSim, String codiceSim, BigDecimal longitudine, BigDecimal latitudine, String comune) {
+    public Impianto(TipoImpianto tipoImpianto, String indirizzo, String cap, String nome, String descrizione, String numeroSim, String codiceSim, BigDecimal longitudine, BigDecimal latitudine, String comune, LocalDate dataInstallazione) {
         this.tipoImpianto = tipoImpianto;
         this.indirizzo = indirizzo;
         this.cap = cap;
@@ -69,6 +77,7 @@ public class Impianto {
         this.longitudine = longitudine;
         this.latitudine = latitudine;
         this.comune = comune;
+        this.dataInstallazione = dataInstallazione;
     }
 
     public UUID getId() {
@@ -153,6 +162,14 @@ public class Impianto {
 
     public void setComune(String comune) {
         this.comune = comune;
+    }
+
+    public LocalDate getDataInstallazione() {
+        return dataInstallazione;
+    }
+
+    public void setDataInstallazione (LocalDate dataInstallazione) {
+        this.dataInstallazione = dataInstallazione;
     }
 }
 

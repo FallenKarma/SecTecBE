@@ -38,6 +38,23 @@ class InstallationGeolocationTests {
         jdbc.update("insert into tipo_impianto(id,nome) values (?, 'Allarme')", id);
         return id;
     }
+    @Test void installationDateCanBePastFutureOrAbsent() throws Exception {
+        var body = new HashMap<String, Object>(Map.of("tipoImpiantoId", type(), "nome", "Casa", "indirizzo", "Via Roma 1", "cap", "00100", "comune", "Roma", "dataInstallazione", "2000-02-29"));
+        var result = mvc.perform(post("/api/v1/impianti").with(permissions("IMPIANTO_WRITE")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.dataInstallazione").value("2000-02-29")).andReturn();
+        var id = json.readTree(result.getResponse().getContentAsString()).path("id").asText();
+        for (String date : Arrays.asList("1995-06-15", "2099-12-31", null)) {
+            body.put("dataInstallazione", date);
+            mvc.perform(put("/api/v1/impianti/" + id).with(permissions("IMPIANTO_WRITE")).with(csrf())
+                    .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.dataInstallazione").value(date));
+            mvc.perform(get("/api/v1/impianti/" + id).with(permissions("IMPIANTO_READ")))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.dataInstallazione").value(date));
+            assertThat(jdbc.queryForObject("select data_installazione from impianto where id = ?", java.sql.Date.class, UUID.fromString(id)))
+                    .isEqualTo(date == null ? null : java.sql.Date.valueOf(date));
+        }
+    }
     @Test
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     void blockedInstallationDeletionRestoresAssociations() throws Exception {

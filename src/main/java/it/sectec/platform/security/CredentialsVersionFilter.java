@@ -29,6 +29,19 @@ public class CredentialsVersionFilter extends OncePerRequestFilter {
                 return;
             }
         }
+        // The database flag applies to every business API, even for administrators.
+        if (auth != null && auth.getPrincipal() instanceof AccountPrincipal principal &&
+                users.findById(principal.profile().id()).map(u -> u.isPasswordChangeRequired()).orElse(false)) {
+            String path = request.getRequestURI().substring(request.getContextPath().length());
+            boolean allowed = ("GET".equals(request.getMethod()) &&
+                    java.util.Set.of("/api/v1/auth/me", "/api/v1/auth/csrf").contains(path)) ||
+                    ("POST".equals(request.getMethod()) && java.util.Set.of(
+                            "/api/v1/auth/change-password", "/api/v1/auth/logout").contains(path));
+            if (!allowed) {
+                ApiSecurityError.write(response, 403, "PASSWORD_CHANGE_REQUIRED");
+                return;
+            }
+        }
         chain.doFilter(request, response);
     }
 }

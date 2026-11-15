@@ -36,12 +36,12 @@ public class DatabaseUserDetailsService implements UserDetailsService {
         var permissions = new TreeSet<String>();
         for (var assignment : userRoles.findByUser_Id(user.getId())) {
             var role = assignment.getRole();
-            roles.add(role.getName());
+            roles.add(role.getName().toUpperCase(java.util.Locale.ROOT));
             rolePermissions.findByRole_Id(role.getId())
-                    .forEach(link -> permissions.add(link.getPermission().getName()));
+                    .forEach(link -> permissions.add(link.getPermission().getName().toUpperCase(java.util.Locale.ROOT)));
         }
         return new AccountPrincipal(new AccountPrincipal.Profile(user.getId(), user.getEmail(),
-                user.getNome(), user.getCognome(), roles, permissions),
+                user.getNome(), user.getCognome(), roles, permissions, user.isPasswordChangeRequired()),
                 user.getHashedPassword(), user.getStatus(), user.getCredentialsVersion());
     }
 }

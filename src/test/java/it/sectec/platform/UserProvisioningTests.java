@@ -1,3 +1,6 @@
+// Provisioning amministrativo, password temporanee e primo accesso.
+// SMTP è simulato salvo il test dedicato, che usa un container Mailpit temporaneo.
+
 package it.sectec.platform;
 
 import com.jayway.jsonpath.JsonPath;
@@ -66,6 +69,8 @@ class UserProvisioningTests {
         return (MockHttpSession) result.getRequest().getSession();
     }
 
+    // Crea un account con più ruoli, incluso un ruolo ripetuto, e intercetta l’email.
+    // Una connessione separata deve vedere già il commit; la password temporanea non deve comparire nelle letture successive.
     @Test void createsActiveAccountWithMultipleRolesAndMailsOnlyAfterCommit() throws Exception {
         var roleIds = jdbc.queryForList("select id from role order by name limit 2", UUID.class);
         assertThat(roleIds).hasSize(2);
@@ -98,6 +103,8 @@ class UserProvisioningTests {
                 .andExpect(jsonPath("$.temporaryPassword").doesNotExist()).andExpect(jsonPath("$.hashedPassword").doesNotExist());
     }
 
+    // Simula un errore SMTP dopo la creazione e ripete soltanto l’invio dell’email.
+    // L’account resta valido e il reinvio accetta esclusivamente la password temporanea ancora corretta.
     @Test void smtpFailureKeepsAccountAndRetryUsesSamePassword() throws Exception {
         doThrow(new MailSendException("test failure")).when(mail).send(any(SimpleMailMessage.class));
         String result = create(List.of());
@@ -113,6 +120,8 @@ class UserProvisioningTests {
         login(password, true);
     }
 
+    // Accede con password temporanea da due sessioni e prova le API gestionali.
+    // Dopo il cambio obbligatorio le vecchie sessioni, la vecchia password e il reinvio precedente non devono funzionare.
     @Test void mandatoryChangeBlocksBusinessApisAndRevokesEveryOldSession() throws Exception {
         String result = create(jdbc.queryForList("select id from role where name='Admin'", UUID.class));
         String id = JsonPath.read(result, "$.id"), password = JsonPath.read(result, "$.temporaryPassword");
@@ -140,6 +149,8 @@ class UserProvisioningTests {
                 .andExpect(status().isConflict());
     }
 
+    // Prova provisioning anonimo, permessi incompleti, CSRF assente, ruoli errati e dati duplicati.
+    // Le richieste rifiutate non devono creare account o inviare email aggiuntive.
     @Test void rejectsUnauthorizedCsrfInvalidRolesDuplicatesAndMalformedInput() throws Exception {
         mvc.perform(body(post("/api/v1/users/provision").with(csrf()), input(List.of())))
                 .andExpect(status().isUnauthorized());
@@ -163,6 +174,8 @@ class UserProvisioningTests {
         verify(mail, times(1)).send(any(SimpleMailMessage.class));
     }
 
+    // Distingue i permessi per creare un utente, assegnare ruoli e reinviare le credenziali.
+    // Anche il vecchio endpoint di creazione deve richiedere il ruolo ADMIN.
     @Test void assignmentAndRetryRequireExplicitPermissionsAndLegacyCreationRequiresAdmin() throws Exception {
         var adminRole = jdbc.queryForList("select id from role where name='Admin'", UUID.class);
         mvc.perform(body(post("/api/v1/users/provision").with(csrf()).with(user("limited").authorities(
@@ -182,6 +195,8 @@ class UserProvisioningTests {
         verify(mail, times(1)).send(any(SimpleMailMessage.class));
     }
 
+    // Invia una vera email SMTP a un Mailpit isolato e la recupera via HTTP.
+    // Verifica destinatario e credenziali nel messaggio, senza dipendere da una casella esterna.
     @Test void realSmtpDeliveryCanBeReadInMailpit() throws Exception {
         // An isolated SMTP sink proves MIME encoding and delivery without contacting
         // real recipients or depending on the developer's local Mailpit instance.

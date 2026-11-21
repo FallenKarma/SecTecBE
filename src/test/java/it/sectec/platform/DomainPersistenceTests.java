@@ -1,18 +1,25 @@
+// Persistenza JPA e vincoli PostgreSQL sulle entità di dominio.
+// Flush e clear obbligano le letture a verificare il database; le transazioni isolano i test.
+
 package it.sectec.platform;
 
-import it.sectec.platform.catalog.entity.*;
+import it.sectec.platform.catalog.entity.Categoria;
+import it.sectec.platform.catalog.entity.DocumentoArticolo;
+import it.sectec.platform.catalog.entity.ImmagineArticolo;
+import it.sectec.platform.catalog.entity.TipoArticolo;
 import it.sectec.platform.customer.entity.Cliente;
 import it.sectec.platform.identity.entity.User;
-import it.sectec.platform.installation.entity.*;
-import it.sectec.platform.inventory.entity.*;
+import it.sectec.platform.installation.entity.ClienteImpianto;
+import it.sectec.platform.installation.entity.Impianto;
+import it.sectec.platform.installation.entity.TipoImpianto;
+import it.sectec.platform.inventory.entity.Articolo;
+import it.sectec.platform.inventory.entity.Bolla;
+import it.sectec.platform.inventory.entity.BollaTipoArticolo;
+import it.sectec.platform.inventory.entity.Fornitore;
 import it.sectec.platform.storage.entity.FileAsset;
 import it.sectec.platform.support.entity.*;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Table;
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,7 +31,14 @@ import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-import static org.assertj.core.api.Assertions.*;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -38,6 +52,8 @@ class DomainPersistenceTests {
     @Autowired EntityManager em;
     @Autowired JdbcTemplate jdbc;
 
+    // Confronta i permessi dei ruoli standard con quelli previsti e riesegue i seed V6-V8.
+    // La seconda esecuzione deve conservare le assegnazioni senza duplicarle o creare utenti.
     @Test
     void standardRolesGrantAgreedPermissionsAndSeedsAreIdempotent() throws Exception {
         assertThat(jdbc.queryForList("select name from role where name in ('Admin','Tecnico','Cliente')", String.class))
@@ -47,7 +63,8 @@ class DomainPersistenceTests {
                 join permission p on p.id=rp.id_permission where r.name='Tecnico'
                 """, String.class)).containsExactlyInAnyOrder(
                         "CLIENTE_READ", "CLIENTE_WRITE", "IMPIANTO_READ", "IMPIANTO_WRITE",
-                        "INTERVENTO_READ", "INTERVENTO_WRITE", "ASSISTENZA_READ", "ASSISTENZA_WRITE");
+                        "INTERVENTO_READ", "INTERVENTO_WRITE", "ASSISTENZA_READ", "ASSISTENZA_WRITE","TIPO_ARTICOLO_READ",
+                "TIPO_INTERVENTO_READ", "CLIENTE_IMPIANTO_READ", "CLIENTE_IMPIANTO_WRITE", "ARTICOLO_READ");
         assertThat(jdbc.queryForList("""
                 select p.name from role_permission rp join role r on r.id=rp.id_role
                 join permission p on p.id=rp.id_permission where r.name='Admin'
@@ -79,6 +96,8 @@ class DomainPersistenceTests {
         return entity;
     }
 
+    // Confronta il metamodel JPA con tutte le tabelle del dominio attese.
+    // Rileva entità mancanti o mappate su tabelle non previste.
     @Test
     void allDiagramTablesAreMapped() {
         assertThat(em.getMetamodel().getEntities().stream()
@@ -89,6 +108,8 @@ class DomainPersistenceTests {
                         "file_asset", "immagine_articolo", "documento_articolo", "fornitore", "bolla", "bolla_tipo_articolo");
     }
 
+    // Salva un grafo completo e svuota il contesto JPA prima di rileggerlo dal database.
+    // Verifica relazioni, campi opzionali e precisione di coordinate e importi persistiti.
     @Test
     void completeGraphRoundTripsWithAssociationsAndPreciseValues() {
         var user = save(new User("operator@example.test", "test-hash", "ACTIVE", null, "Mario", "Rossi"));
@@ -139,6 +160,8 @@ class DomainPersistenceTests {
         assertThat(em.createQuery("select count(u) from UserIntervento u", Long.class).getSingleResult()).isEqualTo(2);
     }
 
+    // Inserisce due volte la stessa coppia cliente-impianto con UUID di collegamento distinti.
+    // Il vincolo database deve impedire associazioni duplicate anche fuori dal servizio.
     @Test
     void databaseRejectsDuplicateClientInstallationLink() {
         var cliente = save(new Cliente(null, null, null, null, null, null, null, "Mario", "Rossi", null, null));
@@ -150,12 +173,16 @@ class DomainPersistenceTests {
                 UUID.randomUUID(), cliente.getId(), impianto.getId())).isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    // Inserisce direttamente una bolla con direzione non ammessa.
+    // Il vincolo PostgreSQL deve rifiutare il valore indipendentemente dalla validazione Java.
     @Test
     void databaseRejectsInvalidDeliveryDirection() {
         assertThatThrownBy(() -> jdbc.update("insert into bolla (id,numero_bolla,data_bolla,direzione) values (?, 'X', current_date, 'INVALID')",
                 UUID.randomUUID())).isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    // Prova a cancellare una categoria ancora referenziata da un tipo articolo.
+    // La chiave esterna deve impedire la perdita del riferimento.
     @Test
     void databasePreventsDeletingReferencedCategory() {
         var categoria = save(new Categoria("Sensori", null));

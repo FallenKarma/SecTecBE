@@ -1,3 +1,6 @@
+// Contratto CRUD e autorizzazioni delle API su PostgreSQL temporaneo.
+// Gli utenti di test hanno authorities esplicite; le fixture costruiscono i riferimenti necessari.
+
 package it.sectec.platform;
 
 import com.jayway.jsonpath.JsonPath;
@@ -47,6 +50,8 @@ class CrudApiTests {
 
     record Fixture(String entity, String path, Map<String, Object> body) {}
 
+    // Crea un’assistenza direttamente sull’impianto e prova interventi su impianti diversi.
+    // La relazione assistenza-intervento deve restare coerente anche negli aggiornamenti.
     @Test
     void assistanceCoversInstallationWithoutArticlesAndInterventionsMustMatch() throws Exception {
         UUID type = UUID.randomUUID(), plant = UUID.randomUUID(), other = UUID.randomUUID();
@@ -92,6 +97,8 @@ class CrudApiTests {
                 .andExpect(jsonPath("$.code").value("INVALID_REFERENCE"));
     }
 
+    // Prova creazione, modifica e cancellazione delle assegnazioni con un solo requisito di accesso.
+    // Servono insieme ruolo ADMIN e USER_ROLE_WRITE; con entrambi si passa alla validazione dei dati.
     @Test
     void changingUserRolesRequiresAdminAndWritePermission() throws Exception {
         String path = "/api/v1/user-roles";
@@ -112,6 +119,8 @@ class CrudApiTests {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REFERENCE"));
     }
 
+    // Collega più impianti della pagina predefinita, includendone uno condiviso tra clienti.
+    // L’endpoint deve restituire l’elenco completo del cliente e una lista vuota se non ha impianti.
     @Test
     void clientInstallationsReturnAllLinkedInstallationsIncludingSharedOnes() throws Exception {
         UUID first = cliente("Mario", "Rossi", null);
@@ -148,6 +157,8 @@ class CrudApiTests {
                 .andExpect(status().isOk()).andExpect(content().json("[]"));
     }
 
+    // Chiama gli impianti del cliente con permessi parziali e identificativi errati.
+    // Servono entrambe le letture; ID inesistente e malformato devono produrre errori distinti.
     @Test
     void clientInstallationsRequireBothReadPermissionsAndValidateClientId() throws Exception {
         UUID id = cliente("Mario", "Rossi", null);
@@ -182,6 +193,8 @@ class CrudApiTests {
         return id;
     }
 
+    // Cerca utenti per parti di nome e cognome, con spazi e maiuscole differenti.
+    // I filtri si combinano e la risposta non deve esporre l’hash della password.
     @Test
     void usersCanBeSearchedByCombinedPartialNames() throws Exception {
         UUID mario = searchUser("Mario", "Rossi");
@@ -199,6 +212,8 @@ class CrudApiTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty());
     }
 
+    // Cerca caratteri speciali SQL come testo letterale e confronta filtri vuoti con l’elenco.
+    // Verifica anche totali, dimensione pagina e pagine oltre la fine.
     @Test
     void userSearchHandlesLiteralWildcardsBlankFiltersAndPagination() throws Exception {
         UUID literal = searchUser("Special%_!", "Test%_!");
@@ -222,6 +237,8 @@ class CrudApiTests {
                 .andExpect(jsonPath("$.totalElements").value(3));
     }
 
+    // Prova la ricerca utenti senza lettura e con filtri o paginazione non validi.
+    // USER_WRITE non basta per leggere; i parametri errati devono avere codici di errore coerenti.
     @Test
     void userSearchRequiresReadPermissionAndValidFiltersAndPagination() throws Exception {
         mvc.perform(get("/api/v1/users/search")).andExpect(status().isUnauthorized());
@@ -243,6 +260,8 @@ class CrudApiTests {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_PAGINATION"));
     }
 
+    // Combina ricerca parziale su nome e cognome con il codice fiscale normalizzato.
+    // Il codice fiscale deve corrispondere per intero e tutti i filtri devono essere soddisfatti.
     @Test
     void clientsCanBeSearchedByCombinedNamesAndExactTaxCode() throws Exception {
         UUID mario = cliente("Mario", "Rossi", "RSSMRA80A01H501U");
@@ -269,6 +288,8 @@ class CrudApiTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
     }
 
+    // Cerca caratteri jolly letterali e usa filtri vuoti nella ricerca clienti.
+    // Controlla che risultati e metadati di paginazione restino coerenti con l’elenco ordinario.
     @Test
     void clientSearchHandlesLiteralWildcardsBlankFiltersAndStablePagination() throws Exception {
         UUID literal = cliente("Special%_!", "Test", null);
@@ -290,6 +311,8 @@ class CrudApiTests {
                 .andExpect(jsonPath("$.totalElements").value(3));
     }
 
+    // Verifica accesso alla ricerca clienti e limiti dei parametri.
+    // Un permesso di scrittura non concede lettura e filtri/pagine non validi vengono rifiutati.
     @Test
     void clientSearchRequiresReadPermissionAndValidFiltersAndPagination() throws Exception {
         mvc.perform(get("/api/v1/clienti/search").param("nome", "Mario"))
@@ -314,6 +337,8 @@ class CrudApiTests {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
     }
 
+    // Percorre creazione, lettura, aggiornamento e cancellazione delle 23 risorse usando fixture collegate.
+    // Controlla riferimenti per ID, password non esposte e cancellazione in ordine inverso alle dipendenze.
     @Test
     void allTwentyThreeResourcesSupportCrudWithIdsInsteadOfNestedEntities() throws Exception {
         Fixture[] fixtures;
@@ -365,6 +390,8 @@ class CrudApiTests {
         }
     }
 
+    // Confronta richieste anonime, prive di permesso e prive di CSRF.
+    // La lettura autorizzata passa; ogni operazione priva del requisito specifico viene bloccata.
     @Test
     void permissionsAndCsrfAreRequired() throws Exception {
         mvc.perform(get("/api/v1/clienti")).andExpect(status().isUnauthorized());
@@ -379,6 +406,8 @@ class CrudApiTests {
                 .andExpect(status().isOk());
     }
 
+    // Invia campi vuoti, pagine fuori limite, UUID malformati e riferimenti inesistenti.
+    // Le API devono restituire errori strutturati senza dettagli interni del database.
     @Test
     void invalidInputPaginationAndReferencesReturnSafeErrors() throws Exception {
         mvc.perform(authorized(post("/api/v1/categorie")).contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\" \"}"))
@@ -391,6 +420,8 @@ class CrudApiTests {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REFERENCE"));
     }
 
+    // Crea due categorie con lo stesso nome.
+    // La seconda richiesta deve diventare un conflitto 409 con codice DATA_CONFLICT.
     @Test
     void duplicateCategoryReturnsConflict() throws Exception {
         var payload = "{\"nome\":\"Duplicata\"}";
@@ -400,6 +431,8 @@ class CrudApiTests {
                 .andExpect(status().isConflict()).andExpect(content().json("{\"code\":\"DATA_CONFLICT\"}"));
     }
 
+    // Cancella una categoria ancora usata da un tipo articolo.
+    // Il vincolo referenziale deve essere tradotto in un conflitto applicativo 409.
     @Test
     void deletingReferencedCategoryReturnsConflict() throws Exception {
         UUID category = UUID.randomUUID();

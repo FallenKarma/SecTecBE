@@ -1,3 +1,6 @@
+// Test unitari dei log: catturano gli eventi senza avviare server o database.
+// Verificano correlazione delle richieste, riservatezza e coerenza con le transazioni.
+
 package it.sectec.platform;
 
 import ch.qos.logback.classic.Logger;
@@ -17,6 +20,8 @@ import org.springframework.web.servlet.HandlerMapping;
 import static org.assertj.core.api.Assertions.*;
 
 class RequestLoggingTests {
+    // Invia identificativo, percorso, query e body non fidati e cattura i log del filtro.
+    // Deve comparire solo il percorso normalizzato, con un nuovo requestId e ripristino del contesto esterno.
     @Test
     void requestIdIsGeneratedAndRestoredWithoutLoggingUntrustedInput() throws Exception {
         Logger logger = (Logger) LoggerFactory.getLogger(RequestLoggingFilter.class);
@@ -51,6 +56,8 @@ class RequestLoggingTests {
         }
     }
 
+    // Fa fallire la catena HTTP con un’eccezione che contiene un valore riservato.
+    // Il filtro deve rilanciare la stessa eccezione, omettere il messaggio e pulire il contesto MDC.
     @Test
     void failureIsRethrownWithoutLoggingExceptionMessageOrLeakingMdc() {
         Logger logger = (Logger) LoggerFactory.getLogger(RequestLoggingFilter.class);
@@ -72,6 +79,8 @@ class RequestLoggingTests {
         }
     }
 
+    // Simula prima un rollback e poi un commit tramite le callback transazionali.
+    // Il messaggio di successo deve essere emesso solo dopo il commit effettivo.
     @Test
     void successIsLoggedOnlyAfterCommitAndNeverOnRollback() {
         Logger logger = (Logger) LoggerFactory.getLogger("it.sectec.platform.transaction-test");

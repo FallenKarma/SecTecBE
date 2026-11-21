@@ -1,3 +1,6 @@
+// API impianti con PostgreSQL reale e geocodifica simulata.
+// Copre persistenza, associazioni, cancellazioni atomiche e visibilità dei dati sulla mappa.
+
 package it.sectec.platform;
 
 import it.sectec.platform.installation.service.GoogleGeocodingService;
@@ -38,6 +41,8 @@ class InstallationGeolocationTests {
         jdbc.update("insert into tipo_impianto(id,nome) values (?, 'Allarme')", id);
         return id;
     }
+    // Crea e aggiorna un impianto con date passate, future e assenti.
+    // Controlla che API e database conservino la stessa data, incluso il caso bisestile.
     @Test void installationDateCanBePastFutureOrAbsent() throws Exception {
         var body = new HashMap<String, Object>(Map.of("tipoImpiantoId", type(), "nome", "Casa", "indirizzo", "Via Roma 1", "cap", "00100", "comune", "Roma", "dataInstallazione", "2000-02-29"));
         var result = mvc.perform(post("/api/v1/impianti").with(permissions("IMPIANTO_WRITE")).with(csrf())
@@ -55,6 +60,8 @@ class InstallationGeolocationTests {
                     .isEqualTo(date == null ? null : java.sql.Date.valueOf(date));
         }
     }
+    // Un intervento impedisce la cancellazione dell’impianto con risposta 409.
+    // Verifica il rollback reale: anche i collegamenti ai clienti devono restare presenti.
     @Test
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     void blockedInstallationDeletionRestoresAssociations() throws Exception {
@@ -78,6 +85,8 @@ class InstallationGeolocationTests {
             jdbc.update("delete from tipo_impianto where id = ?", type);
         }
     }
+    // Sostituisce i clienti associati verificando deduplicazione, riferimenti e permessi.
+    // La cancellazione di cliente o impianto rimuove i legami, ma conserva l’altra entità.
     @Test void managesExistingAssociationsAndDeletesOnlyTheRequestedEntity() throws Exception {
         var type = type(); var plant = UUID.randomUUID();
         var first = UUID.randomUUID(); var second = UUID.randomUUID();
@@ -109,6 +118,8 @@ class InstallationGeolocationTests {
         assertThat(jdbc.queryForObject("select count(*) from cliente where id = ?", Long.class, second)).isEqualTo(1L);
         assertThat(jdbc.queryForObject("select count(*) from cliente_impianto where id_impianto = ?", Long.class, plant)).isZero();
     }
+    // Crea un impianto con più clienti, includendo un identificativo ripetuto.
+    // Permessi incompleti o clienti inesistenti devono impedire una creazione parziale.
     @Test void creationAssociatesMultipleClientsAtomicallyAndChecksPermissions() throws Exception {
         var first = UUID.randomUUID();
         var second = UUID.randomUUID();
@@ -133,6 +144,8 @@ class InstallationGeolocationTests {
     private org.springframework.test.web.servlet.request.RequestPostProcessor permissions(String... names) {
         return user("test").authorities(Arrays.stream(names).map(n -> new org.springframework.security.core.authority.SimpleGrantedAuthority("PERM_" + n)).toList());
     }
+    // Simula geocodifica riuscita e fallita durante creazione, modifica e ricalcolo.
+    // Le coordinate inviate dal client non prevalgono e un nuovo indirizzo senza risultato azzera quelle vecchie.
     @Test void createUpdateAndRecalculatePersistCoordinatesOrNullOnFailure() throws Exception {
         when(geocoding.locate(anyString(), anyString(), anyString())).thenReturn(Optional.of(new Coordinates(new BigDecimal("41.123456"), new BigDecimal("12.123456"))));
         var body = new HashMap<String, Object>(Map.of("tipoImpiantoId", type(), "nome", "Casa", "indirizzo", "Via Roma 1", "cap", "00100", "comune", "Roma"));
@@ -163,6 +176,8 @@ class InstallationGeolocationTests {
         mvc.perform(post("/api/v1/impianti/" + id + "/coordinate/ricalcola").with(permissions("IMPIANTO_WRITE"))).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/impianti/" + UUID.randomUUID() + "/coordinate/ricalcola").with(permissions("IMPIANTO_WRITE")).with(csrf())).andExpect(status().isNotFound());
     }
+    // Prepara più impianti della dimensione pagina ordinaria e associa due clienti.
+    // La mappa deve includerli tutti, mostrando i nomi dei clienti solo con i permessi richiesti.
     @Test void mapIncludesAllInstallationsAndOnlyAuthorizedClientNames() throws Exception {
         var type = type();
         var plant = UUID.randomUUID();

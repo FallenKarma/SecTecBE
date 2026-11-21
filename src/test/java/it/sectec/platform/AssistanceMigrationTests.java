@@ -1,3 +1,6 @@
+// Verifica della migrazione V9 su uno schema legacy minimo in PostgreSQL temporaneo.
+// Le transazioni vengono annullate per isolare i due scenari di migrazione.
+
 package it.sectec.platform;
 
 import java.sql.Connection;
@@ -39,6 +42,8 @@ class AssistanceMigrationTests {
                 .getContentAsString(StandardCharsets.UTF_8);
     }
 
+    // Esegue V9 su dati legacy in cui l’articolo appartiene già a un impianto.
+    // L’assistenza conserva identità e note, libera l’articolo e protegge il nuovo legame all’impianto.
     @Test
     void preservesExistingAssistanceAndReplacesArticleForeignKey() throws Exception {
         try (var connection = legacyDatabase(true); var statement = connection.createStatement()) {
@@ -60,6 +65,8 @@ class AssistanceMigrationTests {
         }
     }
 
+    // Esegue V9 con un articolo privo di impianto.
+    // La migrazione deve rifiutare l’associazione ambigua; il rollback conserva i dati precedenti.
     @Test
     void refusesToInventInstallationForUnassignedArticles() throws Exception {
         try (var connection = legacyDatabase(false); var statement = connection.createStatement()) {

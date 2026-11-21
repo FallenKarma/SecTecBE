@@ -1,3 +1,6 @@
+// Integrazione del contesto Spring, autenticazione e schema di identità.
+// PostgreSQL è temporaneo; MockMvc attraversa la catena di sicurezza reale.
+
 package it.sectec.platform;
 
 import org.junit.jupiter.api.Test;
@@ -111,6 +114,8 @@ class SecTecApplicationTests {
 				.content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"));
 	}
 
+	// Esegue login e logout con il token CSRF reale della sessione.
+	// Controlla rotazione dell’ID, permessi sui metodi, rimozione delle credenziali e invalidazione al logout.
 	@Test
 	@Transactional
 	void loginRotatesSessionLoadsPermissionsAndLogoutInvalidatesIt() throws Exception {
@@ -148,6 +153,8 @@ class SecTecApplicationTests {
 		fetchCsrf(null);
 	}
 
+	// Chiama login senza CSRF e profilo senza autenticazione.
+	// Distingue il rifiuto CSRF 403 dall’assenza di sessione 401.
 	@Test
 	void loginRequiresCsrfAndMeRequiresAuthentication() throws Exception {
 		mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
@@ -157,6 +164,8 @@ class SecTecApplicationTests {
 				.andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
 	}
 
+	// Prova password errata e utente inesistente usando una sessione anonima valida.
+	// Entrambi devono restituire lo stesso errore e lasciare il profilo inaccessibile.
 	@Test
 	@Transactional
 	void invalidCredentialsDoNotCreateAuthenticatedSession() throws Exception {
@@ -169,6 +178,8 @@ class SecTecApplicationTests {
 		mvc.perform(get("/api/v1/auth/me").session(csrf.session())).andExpect(status().isUnauthorized());
 	}
 
+	// Per ogni stato diverso da ACTIVE prova credenziali corrette.
+	// DISABLED, LOCKED e uno stato sconosciuto devono comunque impedire il login.
 	@org.junit.jupiter.params.ParameterizedTest
 	@org.junit.jupiter.params.provider.ValueSource(strings = {"DISABLED", "LOCKED", "UNKNOWN"})
 	@Transactional
@@ -178,6 +189,8 @@ class SecTecApplicationTests {
 				.andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
 	}
 
+	// Invia una richiesta di login incompleta con CSRF valido.
+	// La risposta deve essere un errore generico di validazione, senza ripetere i dati ricevuti.
 	@Test
 	void malformedLoginReturnsSafeBadRequest() throws Exception {
 		var csrf = fetchCsrf(null);
@@ -186,6 +199,8 @@ class SecTecApplicationTests {
 				.andExpect(status().isBadRequest()).andExpect(content().json("{\"code\":\"INVALID_REQUEST\"}"));
 	}
 
+	// Persiste utente, ruolo, permesso e relative assegnazioni, poi ricarica dal database.
+	// Verifica identificativi, data di assegnazione e ricerca email normalizzata.
 	@Test
 	@Transactional
 	void identityGraphCanBePersistedAndReadFromDatabase() {
@@ -216,6 +231,8 @@ class SecTecApplicationTests {
 		});
 	}
 
+	// Tenta due inserimenti con la stessa email variando spazi e maiuscole.
+	// L’indice univoco deve trattarli come lo stesso indirizzo.
 	@Test
 	@Transactional
 	void databaseRejectsDuplicateEmailIgnoringCaseAndSpaces() {
@@ -224,6 +241,8 @@ class SecTecApplicationTests {
 				.isInstanceOf(DataIntegrityViolationException.class);
 	}
 
+	// Ripete l’assegnazione dello stesso ruolo allo stesso utente con un nuovo UUID.
+	// Il vincolo sulla coppia deve impedire il duplicato.
 	@Test
 	@Transactional
 	void databaseRejectsDuplicateUserRole() {
@@ -234,6 +253,8 @@ class SecTecApplicationTests {
 				UUID.randomUUID(), userId, roleId)).isInstanceOf(DataIntegrityViolationException.class);
 	}
 
+	// Ripete la concessione dello stesso permesso allo stesso ruolo.
+	// Il database deve rifiutare la coppia duplicata anche con un diverso UUID del legame.
 	@Test
 	@Transactional
 	void databaseRejectsDuplicateRolePermission() {
@@ -245,6 +266,8 @@ class SecTecApplicationTests {
 				UUID.randomUUID(), roleId, permissionId)).isInstanceOf(DataIntegrityViolationException.class);
 	}
 
+	// Prova a cancellare un ruolo già assegnato a un utente.
+	// Il vincolo referenziale deve impedirlo senza cancellare implicitamente l’assegnazione.
 	@Test
 	@Transactional
 	void databasePreventsDeletionOfAssignedRole() {
@@ -255,6 +278,8 @@ class SecTecApplicationTests {
 				.isInstanceOf(DataIntegrityViolationException.class);
 	}
 
+	// Inserisce un’assegnazione con un identificativo utente inesistente.
+	// La chiave esterna deve impedire un legame orfano.
 	@Test
 	@Transactional
 	void databaseRejectsAssociationToMissingUser() {
@@ -263,6 +288,8 @@ class SecTecApplicationTests {
 				UUID.randomUUID(), UUID.randomUUID(), roleId)).isInstanceOf(DataIntegrityViolationException.class);
 	}
 
+	// Inserisce direttamente un utente con email composta solo da spazi.
+	// Il vincolo database deve rifiutarlo anche senza passare dalla validazione delle API.
 	@Test
 	@Transactional
 	void databaseRejectsBlankEmail() {
@@ -282,6 +309,8 @@ class SecTecApplicationTests {
 		return id;
 	}
 
+	// Interroga l’health endpoint senza autenticazione e valida lo schema Flyway.
+	// Lo stato deve essere UP senza esporre dettagli interni dei componenti.
 	@Test
 	void healthIsPublicAndDatabaseIsAvailable() throws Exception {
 		mvc.perform(get("/actuator/health"))
@@ -291,6 +320,8 @@ class SecTecApplicationTests {
 		assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
 	}
 
+	// Interroga una rotta applicativa non pubblica senza sessione.
+	// La policy predefinita deve negare l’accesso anonimo con 401.
 	@Test
 	void applicationRoutesAreDeniedUntilAuthenticationIsImplemented() throws Exception {
 		mvc.perform(get("/api/v1/catalog"))

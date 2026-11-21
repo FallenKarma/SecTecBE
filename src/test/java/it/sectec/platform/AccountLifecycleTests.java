@@ -1,3 +1,6 @@
+// Ciclo account con PostgreSQL temporaneo, API MockMvc e invio email simulato.
+// L’orologio controllato permette di verificare scadenze e cooldown senza attese reali.
+
 package it.sectec.platform;
 
 import com.jayway.jsonpath.JsonPath;
@@ -107,6 +110,8 @@ class AccountLifecycleTests {
         return session;
     }
 
+    // Percorre registrazione, verifica e reset con token monouso.
+    // Controlla che il reset revochi entrambe le sessioni e che la registrazione non assegni ruoli.
     @Test
     void registrationVerificationAndPasswordResetRevokeAllOldSessions() throws Exception {
         register();
@@ -133,6 +138,8 @@ class AccountLifecycleTests {
         assertThat(jdbc.queryForObject("select count(*) from user_role ur join app_user u on u.id=ur.id_user where u.email=?", Integer.class, email)).isZero();
     }
 
+    // Ripete la registrazione di un account attivo e richiede un reset per una email sconosciuta.
+    // La risposta resta generica e la password esistente non viene sovrascritta.
     @Test
     void existingAndUnknownEmailsHaveSameResponseAndRegistrationDoesNotOverwrite() throws Exception {
         activate();
@@ -145,6 +152,8 @@ class AccountLifecycleTests {
         assertThat(messages).isEmpty();
     }
 
+    // Avanza un orologio controllato oltre il cooldown del reinvio.
+    // Prima della scadenza non parte una seconda email; dopo, soltanto il nuovo link è valido.
     @Test
     void resendInvalidatesPreviousLinkAndCooldownSuppressesRepeatedMail() throws Exception {
         register();
@@ -158,6 +167,8 @@ class AccountLifecycleTests {
         postJson("verify-email", Map.of("token", replacement)).andExpect(status().isNoContent());
     }
 
+    // Usa il token per uno scopo diverso e poi oltre la sua scadenza.
+    // Verifica separatamente la durata dei link di conferma email e di reset password.
     @Test
     void tokensExpireAndCannotBeUsedForAnotherPurpose() throws Exception {
         register();
@@ -175,6 +186,8 @@ class AccountLifecycleTests {
                 .andExpect(status().isBadRequest());
     }
 
+    // Due richieste provano a consumare lo stesso token di reset in parallelo.
+    // Una sola deve modificare la password, evitando il riutilizzo concorrente del link.
     @Test
     void concurrentRedemptionAllowsOnlyOnePasswordChange() throws Exception {
         activate();
@@ -190,6 +203,8 @@ class AccountLifecycleTests {
         }
     }
 
+    // Anche le API pubbliche di recupero richiedono CSRF e rispettano il limite per indirizzo.
+    // Dopo la finestra temporale il servizio deve accettare nuovamente le richieste.
     @Test
     void publicAccountEndpointsStillRequireCsrfAndEnforceRateLimit() throws Exception {
         mvc.perform(post("/api/v1/auth/forgot-password").contentType(MediaType.APPLICATION_JSON)
@@ -201,6 +216,8 @@ class AccountLifecycleTests {
         postJson("forgot-password", Map.of("email", email)).andExpect(status().isAccepted());
     }
 
+    // Disabilita un account dopo avere emesso un token di reset.
+    // Il vecchio link non deve riattivarlo e le successive richieste non devono inviare email.
     @Test
     void disabledAccountCannotBeRecoveredOrReactivated() throws Exception {
         activate();

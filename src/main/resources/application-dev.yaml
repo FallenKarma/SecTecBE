@@ -19,7 +19,7 @@ app:
   geocoding:
     google-api-key: ${GOOGLE_GEOCODING_API_KEY:AIzaSyCyjfoV9YR9-UD3V-U3IWPNoeqFeelEPEA}
   account:
-    frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
+    frontend-base-url: ${FRONTEND_BASE_URL:http://127.0.0.1:5173}
     mail-from: ${MAIL_FROM:noreply@sectec.invalid}
     verification-ttl: PT24H
     reset-ttl: PT30M

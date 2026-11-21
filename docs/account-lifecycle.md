@@ -64,15 +64,15 @@ docker compose up -d --wait
 ./mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=dev'
 ```
 
-- API backend: `http://localhost:8081/api/v1/auth`
-- Frontend: `http://localhost:5173` (progetto `piattaforma-web`)
+- API backend: `http://127.0.0.1:8081/api/v1/auth`
+- Frontend: `http://127.0.0.1:5173` (progetto `SecTecFE`)
 - Casella Mailpit: `http://localhost:8025`
 
 Mailpit cattura le email sul laptop; non le recapita a destinatari esterni. Le porte
 1025 e 8025 sono esposte solo su loopback. Il servizio usa l'immagine `axllent/mailpit:v1`.
 Il backend espone esclusivamente API JSON e non serve pagine HTML o script per gli account.
-Le schermate di registrazione, verifica e recupero appartengono al frontend React e sono
-da integrare in `piattaforma-web`. Il contratto dei link email usa la navigazione hash:
+Le schermate di registrazione, verifica e recupero appartengono al frontend React
+`SecTecFE`. La pagina di verifica email è integrata. Il contratto dei link email usa la navigazione hash:
 
 - `FRONTEND_BASE_URL/#verify-email?token=...`
 - `FRONTEND_BASE_URL/#reset-password?token=...`
@@ -80,8 +80,8 @@ da integrare in `piattaforma-web`. Il contratto dei link email usa la navigazion
 Il frontend deve leggere il token dal fragment, conservarlo solo in memoria e rimuoverlo
 dalla barra degli indirizzi; quindi ottenere CSRF e inviare la POST all'API corrispondente
 solo su conferma dell'utente. Aprire il link non modifica lo stato sul backend.
-Password e token non devono essere salvati in localStorage. Le chiamate `/api` passano
-attraverso il proxy del frontend, conservando cookie di sessione e protezione CSRF.
+Password e token non devono essere salvati in localStorage. Il browser chiama
+direttamente le API del backend, conservando cookie di sessione e protezione CSRF.
 
 ## Configurazione SMTP
 
@@ -93,10 +93,15 @@ attraverso il proxy del frontend, conservando cookie di sessione e protezione CS
 | `MAIL_AUTH` | false | Abilita autenticazione SMTP |
 | `MAIL_STARTTLS` | false | Abilita e richiede STARTTLS |
 | `MAIL_FROM` | noreply@sectec.invalid | Mittente autorizzato dal provider |
-| `FRONTEND_BASE_URL` | http://localhost:5173 | URL pubblico del frontend per i link |
+| `FRONTEND_BASE_URL` | http://127.0.0.1:5173 | URL pubblico del frontend per i link |
 
-Per invio reale configurare SMTP, mittente e URL pubblico HTTPS. I link non vengono
-costruiti a partire dall'header Host ricevuto dal client. I timeout SMTP sono 5 secondi.
+Per invio reale configurare SMTP, mittente e URL pubblico HTTPS.
+In locale usare `127.0.0.1` per frontend e backend
+(API `http://127.0.0.1:8081/api/v1`). Alternare `localhost` e `127.0.0.1`
+blocca il cookie `SameSite=Lax` e provoca `403 INVALID_CSRF_TOKEN`. Dopo una modifica
+a `FRONTEND_BASE_URL` riavviare il backend; i link già inviati mantengono il vecchio URL.
+I link non vengono costruiti a partire dall'header Host ricevuto dal client.
+I timeout SMTP sono 5 secondi.
 Le durate sono configurabili con `app.account.verification-ttl` e `app.account.reset-ttl`.
 
 L'invio avviene in un executor separato, solo dopo commit della transazione. Errori SMTP

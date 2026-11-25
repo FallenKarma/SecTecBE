@@ -53,15 +53,16 @@
     }
   },
   {
-    "entity": "TipoArticolo",
-    "path": "tipi-articolo",
+    "entity": "Articolo",
+    "path": "articoli",
     "body": {
       "categoriaId": "$Categoria",
-      "codiceArticolo": "TipoArticolo-codiceArticolo",
-      "descrizione": "TipoArticolo-descrizione",
-      "marca": "TipoArticolo-marca",
-      "modello": "TipoArticolo-modello",
-      "costo": null
+      "codiceArticolo": "Articolo-codiceArticolo",
+      "descrizione": "Articolo-descrizione",
+      "marca": "Articolo-marca",
+      "modello": "Articolo-modello",
+      "costo": null,
+      "disponibili": 0
     }
   },
   {
@@ -86,7 +87,7 @@
       "fileAssetId": "$FileAsset",
       "altText": "ImmagineArticolo-altText",
       "sortOrder": 0,
-      "tipoArticoloId": "$TipoArticolo"
+      "articoloId": "$Articolo"
     }
   },
   {
@@ -95,7 +96,7 @@
     "body": {
       "fileAssetId": "$FileAsset",
       "version": "DocumentoArticolo-version",
-      "tipoArticoloId": "$TipoArticolo"
+      "articoloId": "$Articolo"
     }
   },
   {
@@ -174,13 +175,13 @@
     }
   },
   {
-    "entity": "Articolo",
-    "path": "articoli",
+    "entity": "ImpiantoArticolo",
+    "path": "impianti-articoli",
     "body": {
-      "tipoArticoloId": "$TipoArticolo",
       "impiantoId": "$Impianto",
-      "matricola": null,
-      "stato": "Articolo-stato"
+      "stato": "Articolo-stato",
+      "quantita": 2,
+      "articoloId": "$Articolo"
     }
   },
   {
@@ -226,12 +227,12 @@
     }
   },
   {
-    "entity": "BollaTipoArticolo",
-    "path": "bolle-tipi-articolo",
+    "entity": "BollaArticolo",
+    "path": "bolle-articoli",
     "body": {
       "bollaId": "$Bolla",
-      "tipoArticoloId": "$TipoArticolo",
-      "quantita": 3
+      "quantita": 3,
+      "articoloId": "$Articolo"
     }
   }
 ]

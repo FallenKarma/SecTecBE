@@ -1,15 +1,18 @@
 package it.sectec.platform.catalog.service;
 
+import it.sectec.platform.catalog.dto.ImmagineArticoloDto.Request;
+import it.sectec.platform.catalog.dto.ImmagineArticoloDto.Response;
+import it.sectec.platform.catalog.entity.Articolo;
 import it.sectec.platform.catalog.entity.ImmagineArticolo;
-import it.sectec.platform.storage.entity.FileAsset;
-import it.sectec.platform.catalog.entity.TipoArticolo;
-import it.sectec.platform.catalog.dto.ImmagineArticoloDto.*;
 import it.sectec.platform.catalog.repository.ImmagineArticoloRepository;
-import it.sectec.platform.shared.crud.*;
-import java.util.UUID;
+import it.sectec.platform.shared.crud.CrudService;
+import it.sectec.platform.shared.crud.EntityReferences;
+import it.sectec.platform.storage.entity.FileAsset;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.access.prepost.PreAuthorize;
+
+import java.util.UUID;
 
 @Service
 @Transactional
@@ -48,7 +51,7 @@ public class ImmagineArticoloService extends CrudService<ImmagineArticolo, Reque
         return new ImmagineArticolo(references.find(FileAsset.class, request.fileAssetId()),
                 request.altText(),
                 request.sortOrder(),
-                references.find(TipoArticolo.class, request.tipoArticoloId()));
+                references.find(Articolo.class, request.articoloId()));
     }
 
     @Override
@@ -56,7 +59,7 @@ public class ImmagineArticoloService extends CrudService<ImmagineArticolo, Reque
         entity.setFileAsset(references.find(FileAsset.class, request.fileAssetId()));
         entity.setAltText(request.altText());
         entity.setSortOrder(request.sortOrder());
-        entity.setTipoArticolo(references.find(TipoArticolo.class, request.tipoArticoloId()));
+        entity.setArticolo(references.find(Articolo.class, request.articoloId()));
     }
 
     @Override
@@ -64,7 +67,7 @@ public class ImmagineArticoloService extends CrudService<ImmagineArticolo, Reque
         return new Response(entity.getId(), entity.getFileAsset() == null ? null : entity.getFileAsset().getId(),
                 entity.getAltText(),
                 entity.getSortOrder(),
-                entity.getTipoArticolo() == null ? null : entity.getTipoArticolo().getId());
+                entity.getArticolo() == null ? null : entity.getArticolo().getId());
     }
 }
 

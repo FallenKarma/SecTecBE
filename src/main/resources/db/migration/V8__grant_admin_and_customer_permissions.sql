@@ -12,7 +12,7 @@ INSERT INTO role_permission (id, id_role, id_permission)
 SELECT gen_random_uuid(), r.id, p.id
 FROM role r CROSS JOIN permission p
 WHERE r.name = 'Cliente' AND p.name IN (
-    'CATEGORIA_READ', 'TIPO_ARTICOLO_READ', 'IMMAGINE_ARTICOLO_READ',
+    'CATEGORIA_READ', 'ARTICOLO_READ', 'IMMAGINE_ARTICOLO_READ',
     'TIPO_INTERVENTO_READ', 'TIPO_IMPIANTO_READ', 'TIPO_ASSISTENZA_READ'
 )
 ON CONFLICT (id_role, id_permission) DO NOTHING;

@@ -40,29 +40,29 @@ CREATE TABLE cliente_impianto (
 
 CREATE INDEX ix_cliente_impianto_id_impianto ON cliente_impianto(id_impianto);
 
-CREATE TABLE articolo (
+CREATE TABLE impianto_articolo (
     id uuid PRIMARY KEY,
-    id_tipo_articolo uuid NOT NULL REFERENCES tipo_articolo(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-    id_impianto uuid REFERENCES impianto(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-    matricola varchar(100),
+    id_articolo uuid NOT NULL REFERENCES articolo(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    id_impianto uuid NOT NULL REFERENCES impianto(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    quantita integer NOT NULL CHECK (quantita >= 1),
     stato varchar(32) NOT NULL CHECK (btrim(stato) <> ''),
-    CHECK (matricola IS NULL OR btrim(matricola) <> '')
+    CONSTRAINT uq_impianto_articolo UNIQUE (id_impianto, id_articolo)
 );
 
-CREATE INDEX ix_articolo_id_tipo_articolo ON articolo(id_tipo_articolo);
-CREATE INDEX ix_articolo_id_impianto ON articolo(id_impianto);
+CREATE INDEX ix_impianto_articolo_id_articolo ON impianto_articolo(id_articolo);
+CREATE INDEX ix_impianto_articolo_id_impianto ON impianto_articolo(id_impianto);
 
 CREATE TABLE assistenza (
     id uuid PRIMARY KEY,
-    id_articolo uuid NOT NULL REFERENCES articolo(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
     id_tipo_assistenza uuid NOT NULL REFERENCES tipo_assistenza(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    id_impianto uuid NOT NULL REFERENCES impianto(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
     data_inizio date NOT NULL,
     data_fine date NOT NULL,
     note text,
     CHECK (data_fine > data_inizio)
 );
 
-CREATE INDEX ix_assistenza_id_articolo ON assistenza(id_articolo);
+CREATE INDEX ix_assistenza_id_impianto ON assistenza(id_impianto);
 CREATE INDEX ix_assistenza_id_tipo_assistenza ON assistenza(id_tipo_assistenza);
 
 CREATE TABLE intervento (
@@ -99,14 +99,14 @@ CREATE TABLE bolla (
 
 CREATE INDEX ix_bolla_id_fornitore ON bolla(id_fornitore);
 
-CREATE TABLE bolla_tipo_articolo (
+CREATE TABLE bolla_articolo (
     id uuid PRIMARY KEY,
     id_bolla uuid NOT NULL REFERENCES bolla(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-    id_tipo_articolo uuid NOT NULL REFERENCES tipo_articolo(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    id_articolo uuid NOT NULL REFERENCES articolo(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
     quantita integer NOT NULL CHECK (quantita >= 1),
-    CONSTRAINT uq_bolla_tipo_articolo UNIQUE (id_bolla, id_tipo_articolo)
+    CONSTRAINT uq_bolla_articolo UNIQUE (id_bolla, id_articolo)
 );
 
-CREATE INDEX ix_bolla_tipo_articolo_id_tipo_articolo ON bolla_tipo_articolo(id_tipo_articolo);
+CREATE INDEX ix_bolla_articolo_id_articolo ON bolla_articolo(id_articolo);
 
 

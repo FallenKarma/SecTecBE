@@ -244,3 +244,7 @@ anche `CLIENTE_IMPIANTO_WRITE` e CSRF. Sostituisce atomicamente l'insieme delle
 associazioni, deduplicando gli ID e conservando i collegamenti già presenti.
 Una lista vuota scollega tutti i clienti; riferimenti invalidi non modificano
 le associazioni esistenti. Non modifica i dati dell'impianto o dei clienti.
+
+### Articoli installati e scritture riservate agli admin
+
+La [gestione articoli degli impianti](docs/installation-articles.md) descrive ricerca, salvataggio atomico, quantità e permessi. Tutte le scritture degli impianti e delle relative associazioni richiedono anche il ruolo `ADMIN`.

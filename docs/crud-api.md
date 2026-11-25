@@ -37,7 +37,7 @@ WRITE non implica automaticamente READ.
 | /api/v1/user-roles | UserRole | USER_ROLE_READ | USER_ROLE_WRITE |
 | /api/v1/role-permissions | RolePermission | ROLE_PERMISSION_READ | ROLE_PERMISSION_WRITE |
 | /api/v1/categorie | Categoria | CATEGORIA_READ | CATEGORIA_WRITE |
-| /api/v1/tipi-articolo | TipoArticolo | TIPO_ARTICOLO_READ | TIPO_ARTICOLO_WRITE |
+| /api/v1/articoli | Articolo | ARTICOLO_READ | ARTICOLO_WRITE |
 | /api/v1/file-assets | FileAsset | FILE_ASSET_READ | FILE_ASSET_WRITE |
 | /api/v1/immagini-articolo | ImmagineArticolo | IMMAGINE_ARTICOLO_READ | IMMAGINE_ARTICOLO_WRITE |
 | /api/v1/documenti-articolo | DocumentoArticolo | DOCUMENTO_ARTICOLO_READ | DOCUMENTO_ARTICOLO_WRITE |
@@ -48,12 +48,12 @@ WRITE non implica automaticamente READ.
 | /api/v1/clienti | Cliente | CLIENTE_READ | CLIENTE_WRITE |
 | /api/v1/impianti | Impianto | IMPIANTO_READ | IMPIANTO_WRITE |
 | /api/v1/clienti-impianti | ClienteImpianto | CLIENTE_IMPIANTO_READ | CLIENTE_IMPIANTO_WRITE |
-| /api/v1/articoli | Articolo | ARTICOLO_READ | ARTICOLO_WRITE |
+| /api/v1/impianti-articoli | ImpiantoArticolo | IMPIANTO_ARTICOLO_READ | IMPIANTO_ARTICOLO_WRITE |
 | /api/v1/assistenze | Assistenza | ASSISTENZA_READ | ASSISTENZA_WRITE |
 | /api/v1/interventi | Intervento | INTERVENTO_READ | INTERVENTO_WRITE |
 | /api/v1/user-interventi | UserIntervento | USER_INTERVENTO_READ | USER_INTERVENTO_WRITE |
 | /api/v1/bolle | Bolla | BOLLA_READ | BOLLA_WRITE |
-| /api/v1/bolle-tipi-articolo | BollaTipoArticolo | BOLLA_TIPO_ARTICOLO_READ | BOLLA_TIPO_ARTICOLO_WRITE |
+| /api/v1/bolle-articoli | BollaArticolo | BOLLA_ARTICOLO_READ | BOLLA_ARTICOLO_WRITE |
 
 V4 inserisce i 46 codici, senza assegnazioni automatiche o account predefiniti.
 Per abilitare un operatore, collegare i permessi al suo ruolo tramite role_permission
@@ -80,7 +80,7 @@ POST /api/v1/categorie:
 {"nome":"Sensori","descrizione":"Sensori di apertura"}
 ```
 
-POST /api/v1/tipi-articolo:
+POST /api/v1/articoli:
 
 ```json
 {
@@ -89,7 +89,8 @@ POST /api/v1/tipi-articolo:
   "descrizione":"Sensore di apertura",
   "marca":"Marca",
   "modello":"Modello",
-  "costo":19.95
+  "costo":19.95,
+  "disponibili":0
 }
 ```
 
@@ -151,3 +152,14 @@ CrudApiTests esercita POST, GET elenco/dettaglio, PUT e DELETE per tutte le 23 r
 includendo associazioni reali in PostgreSQL. Controlla inoltre permessi, CSRF,
 password, validazione, paginazione, riferimenti inesistenti e conflitti.
 
+
+## Catalogo e articoli installati
+
+`/api/v1/articoli` gestisce il catalogo (categoria, codice, descrizione, marca,
+modello, costo e disponibili). `disponibili` è obbligatorio, intero >= 0 e viene
+modificato manualmente. `/api/v1/impianti-articoli` gestisce le associazioni con
+`articoloId`, `impiantoId`, `quantita` e `stato`: impianto e articolo obbligatori,
+quantità intera >= 1 e una sola riga per coppia. I duplicati restituiscono 409.
+Le immagini, i documenti e `/api/v1/bolle-articoli` usano `articoloId`.
+I numeri frazionari nei campi interi vengono rifiutati, senza troncamento.
+Installazioni e bolle non aggiornano automaticamente `disponibili` in questa versione.

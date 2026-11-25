@@ -142,7 +142,7 @@ class InstallationGeolocationTests {
         assertThat(jdbc.queryForObject("select count(*) from impianto", Long.class)).isEqualTo(count);
     }
     private org.springframework.test.web.servlet.request.RequestPostProcessor permissions(String... names) {
-        return user("test").authorities(Arrays.stream(names).map(n -> new org.springframework.security.core.authority.SimpleGrantedAuthority("PERM_" + n)).toList());
+        return user("test").authorities(java.util.stream.Stream.concat(java.util.stream.Stream.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")), Arrays.stream(names).map(n -> new org.springframework.security.core.authority.SimpleGrantedAuthority("PERM_" + n))).toList());
     }
     // Simula geocodifica riuscita e fallita durante creazione, modifica e ricalcolo.
     // Le coordinate inviate dal client non prevalgono e un nuovo indirizzo senza risultato azzera quelle vecchie.

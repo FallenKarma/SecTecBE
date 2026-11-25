@@ -12,11 +12,11 @@ public final class ImmagineArticoloDto {
             @NotNull UUID fileAssetId,
             @NotBlank @Size(max = 255) String altText,
             @NotNull @Min(0) Integer sortOrder,
-            @NotNull UUID tipoArticoloId) {}
+            @NotNull UUID articoloId) {}
     public record Response(UUID id,
             UUID fileAssetId,
             String altText,
             Integer sortOrder,
-            UUID tipoArticoloId) {}
+            UUID articoloId) {}
 }
 

@@ -437,7 +437,7 @@ class CrudApiTests {
     void deletingReferencedCategoryReturnsConflict() throws Exception {
         UUID category = UUID.randomUUID();
         jdbc.update("insert into categoria(id,nome) values (?, 'Usata')", category);
-        jdbc.update("insert into tipo_articolo(id,id_categoria,codice_articolo,descrizione,marca,modello) values (?,?,'CODE','Desc','Marca','Modello')",
+        jdbc.update("insert into articolo(id,id_categoria,codice_articolo,descrizione,marca,modello,disponibili) values (?,?,'CODE','Desc','Marca','Modello',0)",
                 UUID.randomUUID(), category);
         mvc.perform(authorized(delete("/api/v1/categorie/" + category)))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DATA_CONFLICT"));

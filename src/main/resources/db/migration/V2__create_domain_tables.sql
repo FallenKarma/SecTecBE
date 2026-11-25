@@ -6,17 +6,18 @@ CREATE TABLE categoria (
     descrizione text
 );
 
-CREATE TABLE tipo_articolo (
+CREATE TABLE articolo (
     id uuid PRIMARY KEY,
     id_categoria uuid NOT NULL REFERENCES categoria(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
     codice_articolo varchar(64) NOT NULL UNIQUE CHECK (btrim(codice_articolo) <> ''),
     descrizione text NOT NULL CHECK (btrim(descrizione) <> ''),
     marca varchar(100) NOT NULL CHECK (btrim(marca) <> ''),
     modello varchar(100) NOT NULL CHECK (btrim(modello) <> ''),
-    costo numeric(12,2) CHECK (costo >= 0)
+    costo numeric(12,2) CHECK (costo >= 0),
+    disponibili integer NOT NULL CHECK (disponibili >= 0)
 );
 
-CREATE INDEX ix_tipo_articolo_id_categoria ON tipo_articolo(id_categoria);
+CREATE INDEX ix_articolo_id_categoria ON articolo(id_categoria);
 
 CREATE TABLE file_asset (
     id uuid PRIMARY KEY,
@@ -37,8 +38,8 @@ CREATE TABLE immagine_articolo (
     file_asset_id uuid NOT NULL REFERENCES file_asset(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
     alt_text varchar(255) NOT NULL CHECK (btrim(alt_text) <> ''),
     sort_order integer NOT NULL CHECK (sort_order >= 0),
-    id_tipo_articolo uuid NOT NULL REFERENCES tipo_articolo(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-    CONSTRAINT uq_immagine_articolo UNIQUE (id_tipo_articolo, file_asset_id)
+    id_articolo uuid NOT NULL REFERENCES articolo(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT uq_immagine_articolo UNIQUE (id_articolo, file_asset_id)
 );
 
 CREATE INDEX ix_immagine_articolo_file_asset_id ON immagine_articolo(file_asset_id);
@@ -47,8 +48,8 @@ CREATE TABLE documento_articolo (
     id uuid PRIMARY KEY,
     file_asset_id uuid NOT NULL REFERENCES file_asset(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
     version varchar(50) NOT NULL CHECK (btrim(version) <> ''),
-    id_tipo_articolo uuid NOT NULL REFERENCES tipo_articolo(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-    CONSTRAINT uq_documento_articolo UNIQUE (id_tipo_articolo, file_asset_id, version)
+    id_articolo uuid NOT NULL REFERENCES articolo(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT uq_documento_articolo UNIQUE (id_articolo, file_asset_id, version)
 );
 
 CREATE INDEX ix_documento_articolo_file_asset_id ON documento_articolo(file_asset_id);

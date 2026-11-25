@@ -32,15 +32,15 @@ public class ClienteImpiantoService extends CrudService<ClienteImpianto, Request
     public Response get(UUID id) { return super.get(id); }
 
     @Override
-    @PreAuthorize("hasAuthority('PERM_CLIENTE_IMPIANTO_WRITE')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_CLIENTE_IMPIANTO_WRITE')")
     public Response create(Request request) { return super.create(request); }
 
     @Override
-    @PreAuthorize("hasAuthority('PERM_CLIENTE_IMPIANTO_WRITE')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_CLIENTE_IMPIANTO_WRITE')")
     public Response update(UUID id, Request request) { return super.update(id, request); }
 
     @Override
-    @PreAuthorize("hasAuthority('PERM_CLIENTE_IMPIANTO_WRITE')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_CLIENTE_IMPIANTO_WRITE')")
     public void delete(UUID id) { super.delete(id); }
 
     @Override

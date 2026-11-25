@@ -1,15 +1,15 @@
 package it.sectec.platform.inventory.entity;
 
-import it.sectec.platform.catalog.entity.TipoArticolo;
+import it.sectec.platform.catalog.entity.Articolo;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.util.UUID;
 
 @Entity
-@Table(name = "bolla_tipo_articolo", uniqueConstraints = {
-        @UniqueConstraint(name = "uq_bolla_tipo_articolo", columnNames = {"id_bolla", "id_tipo_articolo"})
+@Table(name = "bolla_articolo", uniqueConstraints = {
+        @UniqueConstraint(name = "uq_bolla_articolo", columnNames = {"id_bolla", "id_articolo"})
 })
-public class BollaTipoArticolo {
+public class BollaArticolo {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -22,20 +22,20 @@ public class BollaTipoArticolo {
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "id_tipo_articolo", nullable = false)
-    private TipoArticolo tipoArticolo;
+    @JoinColumn(name = "id_articolo", nullable = false)
+    private Articolo articolo;
 
     @NotNull
     @Min(1)
     @Column(name = "quantita", nullable = false)
     private Integer quantita;
 
-    protected BollaTipoArticolo() {
+    protected BollaArticolo() {
     }
 
-    public BollaTipoArticolo(Bolla bolla, TipoArticolo tipoArticolo, Integer quantita) {
+    public BollaArticolo(Bolla bolla, Articolo articolo, Integer quantita) {
         this.bolla = bolla;
-        this.tipoArticolo = tipoArticolo;
+        this.articolo = articolo;
         this.quantita = quantita;
     }
 
@@ -51,12 +51,12 @@ public class BollaTipoArticolo {
         this.bolla = bolla;
     }
 
-    public TipoArticolo getTipoArticolo() {
-        return tipoArticolo;
+    public Articolo getArticolo() {
+        return articolo;
     }
 
-    public void setTipoArticolo(TipoArticolo tipoArticolo) {
-        this.tipoArticolo = tipoArticolo;
+    public void setArticolo(Articolo articolo) {
+        this.articolo = articolo;
     }
 
     public Integer getQuantita() {

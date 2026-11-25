@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.*;
 public class ImpiantoController extends CrudController<Impianto, Request, Response> {
     private final ImpiantoService impianti;
     public ImpiantoController(ImpiantoService service) { super(service); this.impianti = service; }
+    @GetMapping("/{id}/articoli")
+    public java.util.List<AssociatedArticle> articles(@PathVariable UUID id) { return impianti.associatedArticles(id); }
     @GetMapping("/mappa")
     public java.util.List<MapPoint> map() { return impianti.map(); }
     @PostMapping("/{id}/coordinate/ricalcola")

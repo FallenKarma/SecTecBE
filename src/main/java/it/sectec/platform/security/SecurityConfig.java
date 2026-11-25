@@ -65,6 +65,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/change-password", "/api/v1/users/*/welcome-email").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/clienti/*/impianti").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/impianti/*/coordinate/ricalcola").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/impianti/*/articoli").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/impianti/*/clienti").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/impianti/*/clienti").authenticated()
                         .requestMatchers(
@@ -74,7 +75,7 @@ public class SecurityConfig {
                                 "/api/v1/user-roles", "/api/v1/user-roles/*",
                                 "/api/v1/role-permissions", "/api/v1/role-permissions/*",
                                 "/api/v1/categorie", "/api/v1/categorie/*",
-                                "/api/v1/tipi-articolo", "/api/v1/tipi-articolo/*",
+                                "/api/v1/impianti-articoli", "/api/v1/impianti-articoli/*",
                                 "/api/v1/file-assets", "/api/v1/file-assets/*",
                                 "/api/v1/immagini-articolo", "/api/v1/immagini-articolo/*",
                                 "/api/v1/documenti-articolo", "/api/v1/documenti-articolo/*",
@@ -90,7 +91,7 @@ public class SecurityConfig {
                                 "/api/v1/interventi", "/api/v1/interventi/*",
                                 "/api/v1/user-interventi", "/api/v1/user-interventi/*",
                                 "/api/v1/bolle", "/api/v1/bolle/*",
-                                "/api/v1/bolle-tipi-articolo", "/api/v1/bolle-tipi-articolo/*").authenticated()
+                                "/api/v1/bolle-articoli", "/api/v1/bolle-articoli/*").authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, ex) ->

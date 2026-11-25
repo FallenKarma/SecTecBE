@@ -4,7 +4,7 @@ logging:
 
 spring:
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5433/sectec}
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/sectecUpdated}
     username: ${DB_USERNAME:sectec}
     password: ${DB_PASSWORD:sectec-local}
 

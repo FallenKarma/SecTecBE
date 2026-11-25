@@ -6,7 +6,7 @@ Sono presenti 23 entity JPA: le cinque di sicurezza e le diciotto elencate sotto
 | Entity | Package sotto `it.sectec.platform` |
 | --- | --- |
 | Categoria | catalog.entity |
-| TipoArticolo | catalog.entity |
+| Articolo | catalog.entity |
 | FileAsset | storage.entity |
 | ImmagineArticolo | catalog.entity |
 | DocumentoArticolo | catalog.entity |
@@ -17,12 +17,12 @@ Sono presenti 23 entity JPA: le cinque di sicurezza e le diciotto elencate sotto
 | Cliente | customer.entity |
 | Impianto | installation.entity |
 | ClienteImpianto | installation.entity |
-| Articolo | inventory.entity |
+| ImpiantoArticolo | inventory.entity |
 | Assistenza | support.entity |
 | Intervento | support.entity |
 | UserIntervento | support.entity |
 | Bolla | inventory.entity |
-| BollaTipoArticolo | inventory.entity |
+| BollaArticolo | inventory.entity |
 
 Le associazioni sono mappate sul lato che possiede la FK, con caricamento LAZY.
 Le tabelle associative hanno una propria entity e un UUID; non sono ManyToMany implicite.
@@ -46,10 +46,11 @@ Gli stati non ancora definiti restano stringhe. Per direzione della bolla, backe
 e visibilità sono applicati i valori già elencati nel diagramma.
 I vincoli quantitativi, le coppie univoche e le FK sono applicati anche da PostgreSQL.
 
-L'unicità (tipo articolo, matricola) resta una proposta nel diagramma e non viene imposta.
+IMPIANTO_ARTICOLO impone una sola riga per (id_impianto, id_articolo), entrambi obbligatori, e quantita intera >= 1.
+ARTICOLO.disponibili è obbligatorio, intero >= 0 e modificabile manualmente.
+Installazioni e bolle non modificano automaticamente la giacenza: il flusso verrà implementato separatamente.
 ASSISTENZA è collegata direttamente a IMPIANTO con una ManyToOne obbligatoria,
-LAZY, tramite `id_impianto`; non dipende più da ARTICOLO. V9 migra i dati esistenti
-ricavando l'impianto dall'articolo precedentemente associato e mantiene gli UUID.
+LAZY, tramite `id_impianto`; non dipende più da ARTICOLO. Il collegamento è definito direttamente in V3 per la ricreazione del database.
 La coerenza fra impianto dell'intervento e impianto dell'assistenza è verificata
 dal servizio in creazione e modifica dell'intervento; non è garantita dalle sole FK.
 Le [API CRUD](crud-api.md) espongono DTO dedicati e associazioni per ID, con permessi

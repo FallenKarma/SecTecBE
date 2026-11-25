@@ -6,8 +6,8 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 @Entity
-@Table(name = "tipo_articolo")
-public class TipoArticolo {
+@Table(name = "articolo")
+public class Articolo {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -42,16 +42,22 @@ public class TipoArticolo {
     @Column(name = "costo", nullable = true, precision = 12, scale = 2)
     private BigDecimal costo;
 
-    protected TipoArticolo() {
+    @NotNull
+    @Min(0)
+    @Column(name = "disponibili", nullable = false)
+    private Integer disponibili;
+
+    protected Articolo() {
     }
 
-    public TipoArticolo(Categoria categoria, String codiceArticolo, String descrizione, String marca, String modello, BigDecimal costo) {
+    public Articolo(Categoria categoria, String codiceArticolo, String descrizione, String marca, String modello, BigDecimal costo, Integer disponibili) {
         this.categoria = categoria;
         this.codiceArticolo = codiceArticolo;
         this.descrizione = descrizione;
         this.marca = marca;
         this.modello = modello;
         this.costo = costo;
+        this.disponibili = disponibili;
     }
 
     public UUID getId() {
@@ -105,5 +111,14 @@ public class TipoArticolo {
     public void setCosto(BigDecimal costo) {
         this.costo = costo;
     }
+
+    public Integer getDisponibili() {
+        return disponibili;
+    }
+
+    public void setDisponibili(Integer disponibili) {
+        this.disponibili = disponibili;
+    }
 }
+
 

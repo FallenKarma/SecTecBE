@@ -6,15 +6,15 @@ package it.sectec.platform;
 import it.sectec.platform.catalog.entity.Categoria;
 import it.sectec.platform.catalog.entity.DocumentoArticolo;
 import it.sectec.platform.catalog.entity.ImmagineArticolo;
-import it.sectec.platform.catalog.entity.TipoArticolo;
+import it.sectec.platform.catalog.entity.Articolo;
 import it.sectec.platform.customer.entity.Cliente;
 import it.sectec.platform.identity.entity.User;
 import it.sectec.platform.installation.entity.ClienteImpianto;
 import it.sectec.platform.installation.entity.Impianto;
 import it.sectec.platform.installation.entity.TipoImpianto;
-import it.sectec.platform.inventory.entity.Articolo;
+import it.sectec.platform.inventory.entity.ImpiantoArticolo;
 import it.sectec.platform.inventory.entity.Bolla;
-import it.sectec.platform.inventory.entity.BollaTipoArticolo;
+import it.sectec.platform.inventory.entity.BollaArticolo;
 import it.sectec.platform.inventory.entity.Fornitore;
 import it.sectec.platform.storage.entity.FileAsset;
 import it.sectec.platform.support.entity.*;
@@ -63,8 +63,8 @@ class DomainPersistenceTests {
                 join permission p on p.id=rp.id_permission where r.name='Tecnico'
                 """, String.class)).containsExactlyInAnyOrder(
                         "CLIENTE_READ", "CLIENTE_WRITE", "IMPIANTO_READ", "IMPIANTO_WRITE",
-                        "INTERVENTO_READ", "INTERVENTO_WRITE", "ASSISTENZA_READ", "ASSISTENZA_WRITE","TIPO_ARTICOLO_READ",
-                "TIPO_INTERVENTO_READ", "CLIENTE_IMPIANTO_READ", "CLIENTE_IMPIANTO_WRITE", "ARTICOLO_READ");
+                        "INTERVENTO_READ", "INTERVENTO_WRITE", "ASSISTENZA_READ", "ASSISTENZA_WRITE","ARTICOLO_READ",
+                "TIPO_INTERVENTO_READ", "CLIENTE_IMPIANTO_READ", "CLIENTE_IMPIANTO_WRITE", "IMPIANTO_ARTICOLO_READ");
         assertThat(jdbc.queryForList("""
                 select p.name from role_permission rp join role r on r.id=rp.id_role
                 join permission p on p.id=rp.id_permission where r.name='Admin'
@@ -74,11 +74,11 @@ class DomainPersistenceTests {
                 select p.name from role_permission rp join role r on r.id=rp.id_role
                 join permission p on p.id=rp.id_permission where r.name='Cliente'
                 """, String.class)).containsExactlyInAnyOrder(
-                        "CATEGORIA_READ", "TIPO_ARTICOLO_READ", "IMMAGINE_ARTICOLO_READ",
+                        "CATEGORIA_READ", "ARTICOLO_READ", "IMMAGINE_ARTICOLO_READ",
                         "TIPO_INTERVENTO_READ", "TIPO_IMPIANTO_READ", "TIPO_ASSISTENZA_READ");
         assertThat(jdbc.queryForList("""
                 select name from permission where name in
-                ('BOLLA_READ','BOLLA_WRITE','BOLLA_TIPO_ARTICOLO_READ','BOLLA_TIPO_ARTICOLO_WRITE')
+                ('BOLLA_READ','BOLLA_WRITE','BOLLA_ARTICOLO_READ','BOLLA_ARTICOLO_WRITE')
                 """, String.class)).hasSize(4);
         var before = jdbc.queryForList("select id, id_role, id_permission from role_permission order by id");
         for (String file : java.util.List.of("V6__ensure_delivery_permissions.sql", "V7__seed_standard_roles.sql",
@@ -103,9 +103,9 @@ class DomainPersistenceTests {
         assertThat(em.getMetamodel().getEntities().stream()
                 .map(e -> e.getJavaType().getAnnotation(Table.class).name()))
                 .containsExactlyInAnyOrder("app_user", "role", "permission", "user_role", "role_permission",
-                        "cliente", "cliente_impianto", "impianto", "tipo_impianto", "categoria", "tipo_articolo",
-                        "articolo", "assistenza", "tipo_assistenza", "intervento", "tipo_intervento", "user_intervento",
-                        "file_asset", "immagine_articolo", "documento_articolo", "fornitore", "bolla", "bolla_tipo_articolo");
+                        "cliente", "cliente_impianto", "impianto", "tipo_impianto", "categoria", "articolo",
+                        "impianto_articolo", "assistenza", "tipo_assistenza", "intervento", "tipo_intervento", "user_intervento",
+                        "file_asset", "immagine_articolo", "documento_articolo", "fornitore", "bolla", "bolla_articolo");
     }
 
     // Salva un grafo completo e svuota il contesto JPA prima di rileggerlo dal database.
@@ -121,9 +121,8 @@ class DomainPersistenceTests {
         var clienteImpianto = save(new ClienteImpianto(cliente, impianto));
         save(new ClienteImpianto(otherCliente, impianto));
         var categoria = save(new Categoria("Sensori", null));
-        var tipoArticolo = save(new TipoArticolo(categoria, "SENSOR-1", "Sensore", "Marca", "Modello", new BigDecimal("19.95")));
-        var articolo = save(new Articolo(tipoArticolo, impianto, "SERIAL-1", "INSTALLATO"));
-        var stock = save(new Articolo(tipoArticolo, null, null, "MAGAZZINO"));
+        var tipoArticolo = save(new Articolo(categoria, "SENSOR-1", "Sensore", "Marca", "Modello", new BigDecimal("19.95"), 5));
+        var articolo = save(new ImpiantoArticolo(tipoArticolo, impianto, 2, "INSTALLATO"));
         var tipoAssistenza = save(new TipoAssistenza("Annuale"));
         var assistenza = save(new Assistenza(impianto, tipoAssistenza, LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1), null));
         var tipoIntervento = save(new TipoIntervento("Manutenzione"));
@@ -139,7 +138,7 @@ class DomainPersistenceTests {
         var fornitore = save(new Fornitore("Fornitore Srl", "Via Milano 1", null, null, null, null, null));
         var bolla = save(new Bolla(fornitore, "DDT-1", LocalDate.of(2026, 10, 25), null, "ARRIVO"));
         var bollaSenzaFornitore = save(new Bolla(null, "DDT-2", LocalDate.of(2026, 10, 25), null, "USCITA"));
-        var riga = save(new BollaTipoArticolo(bolla, tipoArticolo, 3));
+        var riga = save(new BollaArticolo(bolla, tipoArticolo, 3));
         em.flush();
         em.clear();
 
@@ -149,12 +148,13 @@ class DomainPersistenceTests {
         assertThat(em.find(UserIntervento.class, assegnazione.getId()).getIntervento().getTipoIntervento().getNome()).isEqualTo("Manutenzione");
         assertThat(em.find(Intervento.class, intervento.getId()).getAssistenza().getTipoAssistenza().getNome()).isEqualTo("Annuale");
         assertThat(em.find(Assistenza.class, assistenza.getId()).getImpianto().getId()).isEqualTo(impianto.getId());
-        assertThat(em.find(Articolo.class, stock.getId()).getImpianto()).isNull();
+        assertThat(em.find(Articolo.class, tipoArticolo.getId()).getDisponibili()).isEqualTo(5);
+        assertThat(em.find(ImpiantoArticolo.class, articolo.getId()).getQuantita()).isEqualTo(2);
         assertThat(em.find(Intervento.class, fuoriCopertura.getId()).getAssistenza()).isNull();
         assertThat(em.find(DocumentoArticolo.class, documento.getId()).getFileAsset().getSha256()).isEqualTo("a".repeat(64));
-        assertThat(em.find(ImmagineArticolo.class, immagine.getId()).getTipoArticolo().getCategoria().getNome()).isEqualTo("Sensori");
-        assertThat(em.find(BollaTipoArticolo.class, riga.getId()).getBolla().getFornitore().getId()).isEqualTo(fornitore.getId());
-        assertThat(em.find(BollaTipoArticolo.class, riga.getId()).getTipoArticolo().getCosto()).isEqualByComparingTo("19.95");
+        assertThat(em.find(ImmagineArticolo.class, immagine.getId()).getArticolo().getCategoria().getNome()).isEqualTo("Sensori");
+        assertThat(em.find(BollaArticolo.class, riga.getId()).getBolla().getFornitore().getId()).isEqualTo(fornitore.getId());
+        assertThat(em.find(BollaArticolo.class, riga.getId()).getArticolo().getCosto()).isEqualByComparingTo("19.95");
         assertThat(em.find(Bolla.class, bollaSenzaFornitore.getId()).getFornitore()).isNull();
         assertThat(em.createQuery("select count(c) from ClienteImpianto c", Long.class).getSingleResult()).isEqualTo(2);
         assertThat(em.createQuery("select count(u) from UserIntervento u", Long.class).getSingleResult()).isEqualTo(2);
@@ -186,7 +186,7 @@ class DomainPersistenceTests {
     @Test
     void databasePreventsDeletingReferencedCategory() {
         var categoria = save(new Categoria("Sensori", null));
-        save(new TipoArticolo(categoria, "S1", "Sensore", "Marca", "Modello", null));
+        save(new Articolo(categoria, "S1", "Sensore", "Marca", "Modello", null, 0));
         em.flush();
         assertThatThrownBy(() -> jdbc.update("delete from categoria where id = ?", categoria.getId()))
                 .isInstanceOf(DataIntegrityViolationException.class);

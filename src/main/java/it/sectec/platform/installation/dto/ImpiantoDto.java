@@ -26,7 +26,10 @@ public final class ImpiantoDto {
             @Digits(integer = 3, fraction = 6) BigDecimal latitudine,
             @NotBlank @Size(max = 255) String comune,
             LocalDate dataInstallazione,
-            java.util.List<@NotNull UUID> clientiIds) {}
+            java.util.List<@NotNull UUID> clientiIds,
+            @Size(max = 500) java.util.List<@NotNull @jakarta.validation.Valid ArticleSelection> articoli) {}
+    public record ArticleSelection(@NotNull UUID articoloId, @NotNull @jakarta.validation.constraints.Min(1) Integer quantita) {}
+    public record AssociatedArticle(UUID articoloId, String codiceArticolo, String descrizione, Integer quantita) {}
     public record Response(UUID id,
             UUID tipoImpiantoId,
             String indirizzo,

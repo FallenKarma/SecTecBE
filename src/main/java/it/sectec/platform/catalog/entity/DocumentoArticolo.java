@@ -7,7 +7,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "documento_articolo", uniqueConstraints = {
-        @UniqueConstraint(name = "uq_documento_articolo", columnNames = {"id_tipo_articolo", "file_asset_id", "version"})
+        @UniqueConstraint(name = "uq_documento_articolo", columnNames = {"id_articolo", "file_asset_id", "version"})
 })
 public class DocumentoArticolo {
 
@@ -27,16 +27,16 @@ public class DocumentoArticolo {
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "id_tipo_articolo", nullable = false)
-    private TipoArticolo tipoArticolo;
+    @JoinColumn(name = "id_articolo", nullable = false)
+    private Articolo articolo;
 
     protected DocumentoArticolo() {
     }
 
-    public DocumentoArticolo(FileAsset fileAsset, String version, TipoArticolo tipoArticolo) {
+    public DocumentoArticolo(FileAsset fileAsset, String version, Articolo articolo) {
         this.fileAsset = fileAsset;
         this.version = version;
-        this.tipoArticolo = tipoArticolo;
+        this.articolo = articolo;
     }
 
     public UUID getId() {
@@ -59,12 +59,12 @@ public class DocumentoArticolo {
         this.version = version;
     }
 
-    public TipoArticolo getTipoArticolo() {
-        return tipoArticolo;
+    public Articolo getArticolo() {
+        return articolo;
     }
 
-    public void setTipoArticolo(TipoArticolo tipoArticolo) {
-        this.tipoArticolo = tipoArticolo;
+    public void setArticolo(Articolo articolo) {
+        this.articolo = articolo;
     }
 }
 

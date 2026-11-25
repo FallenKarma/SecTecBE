@@ -1,15 +1,18 @@
 package it.sectec.platform.catalog.service;
 
+import it.sectec.platform.catalog.dto.DocumentoArticoloDto.Request;
+import it.sectec.platform.catalog.dto.DocumentoArticoloDto.Response;
+import it.sectec.platform.catalog.entity.Articolo;
 import it.sectec.platform.catalog.entity.DocumentoArticolo;
-import it.sectec.platform.storage.entity.FileAsset;
-import it.sectec.platform.catalog.entity.TipoArticolo;
-import it.sectec.platform.catalog.dto.DocumentoArticoloDto.*;
 import it.sectec.platform.catalog.repository.DocumentoArticoloRepository;
-import it.sectec.platform.shared.crud.*;
-import java.util.UUID;
+import it.sectec.platform.shared.crud.CrudService;
+import it.sectec.platform.shared.crud.EntityReferences;
+import it.sectec.platform.storage.entity.FileAsset;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.access.prepost.PreAuthorize;
+
+import java.util.UUID;
 
 @Service
 @Transactional
@@ -47,21 +50,21 @@ public class DocumentoArticoloService extends CrudService<DocumentoArticolo, Req
     protected DocumentoArticolo createEntity(Request request) {
         return new DocumentoArticolo(references.find(FileAsset.class, request.fileAssetId()),
                 request.version(),
-                references.find(TipoArticolo.class, request.tipoArticoloId()));
+                references.find(Articolo.class, request.articoloId()));
     }
 
     @Override
     protected void updateEntity(DocumentoArticolo entity, Request request) {
         entity.setFileAsset(references.find(FileAsset.class, request.fileAssetId()));
         entity.setVersion(request.version());
-        entity.setTipoArticolo(references.find(TipoArticolo.class, request.tipoArticoloId()));
+        entity.setArticolo(references.find(Articolo.class, request.articoloId()));
     }
 
     @Override
     protected Response response(DocumentoArticolo entity) {
         return new Response(entity.getId(), entity.getFileAsset() == null ? null : entity.getFileAsset().getId(),
                 entity.getVersion(),
-                entity.getTipoArticolo() == null ? null : entity.getTipoArticolo().getId());
+                entity.getArticolo() == null ? null : entity.getArticolo().getId());
     }
 }
 

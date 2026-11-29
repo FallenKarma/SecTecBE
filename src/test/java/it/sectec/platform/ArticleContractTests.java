@@ -36,6 +36,7 @@ class ArticleContractTests {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired ObjectMapper json;
+    @Autowired jakarta.persistence.EntityManager entityManager;
     UUID category, article, plant, link;
 
     @BeforeEach
@@ -134,6 +135,44 @@ class ArticleContractTests {
     }
     private Map<String, Object> association(int quantity) {
         return new HashMap<>(Map.of("articoloId", article, "impiantoId", plant, "quantita", quantity, "stato", "INSTALLATO"));
+    }
+
+    @Test void articleNotesAreOptionalAndPersistAcrossReloads() throws Exception {
+        mvc.perform(permit(get("/api/v1/articoli/" + article), "ARTICOLO_READ"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.note").isEmpty());
+        var body = catalog(0);
+        String notes = "Prima riga\nSeconda riga: è un sensore. " + "Testo lungo ".repeat(100);
+        body.put("note", notes);
+        var result = mvc.perform(permit(post("/api/v1/articoli"), "ARTICOLO_WRITE")
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.note").value(notes)).andReturn();
+        UUID id = UUID.fromString(json.readTree(result.getResponse().getContentAsString()).get("id").asText());
+        assertStoredNotes(id, notes);
+        body.put("note", "Note aggiornate\nAltra riga");
+        mvc.perform(permit(put("/api/v1/articoli/" + id), "ARTICOLO_WRITE")
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.note").value(body.get("note")));
+        assertStoredNotes(id, (String) body.get("note"));
+        body.put("note", null);
+        mvc.perform(permit(put("/api/v1/articoli/" + id), "ARTICOLO_WRITE")
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+                .andExpect(status().isOk());
+        assertStoredNotes(id, null);
+        body.remove("note");
+        body.put("codiceArticolo", "S3");
+        mvc.perform(permit(post("/api/v1/articoli"), "ARTICOLO_WRITE")
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.note").isEmpty());
+    }
+
+    private void assertStoredNotes(UUID id, String expected) throws Exception {
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(jdbc.queryForObject("select note from articolo where id=?", String.class, id)).isEqualTo(expected);
+        var response = mvc.perform(permit(get("/api/v1/articoli/" + id), "ARTICOLO_READ"))
+                .andExpect(status().isOk());
+        if (expected == null) response.andExpect(jsonPath("$.note").isEmpty());
+        else response.andExpect(jsonPath("$.note").value(expected));
     }
 
     // Zero is valid; absence, negatives and fractional stock must be rejected at the API boundary.

@@ -23,6 +23,11 @@ POST, PUT e DELETE richiedono l'header CSRF ottenuto da /api/v1/auth/csrf.
 Le relazioni sono indicate con UUID nei campi *Id, non con oggetti annidati.
 Le risposte non espongono entity JPA o collezioni ricorsive.
 
+Gli articoli accettano `note`, testo facoltativo anche su più righe, in POST e PUT.
+Il campo è restituito in dettaglio, elenco e ricerca; null (o omesso nel PUT)
+elimina le note. La migrazione V12 aggiunge la colonna PostgreSQL `text`,
+lasciando null per gli articoli esistenti.
+
 ## Risorse e permessi
 
 I codici nella tabella sono salvati in permission.name. Spring li espone come authorities

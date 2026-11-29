@@ -57,13 +57,15 @@ public class ArticoloService extends CrudService<Articolo, Request, Response> {
 
     @Override
     protected Articolo createEntity(Request request) {
-        return new Articolo(references.find(Categoria.class, request.categoriaId()),
+        var entity = new Articolo(references.find(Categoria.class, request.categoriaId()),
                 request.codiceArticolo(),
                 request.descrizione(),
                 request.marca(),
                 request.modello(),
                 request.costo(),
                 request.disponibili());
+        entity.setNote(request.note());
+        return entity;
     }
 
     @Override
@@ -75,6 +77,7 @@ public class ArticoloService extends CrudService<Articolo, Request, Response> {
         entity.setModello(request.modello());
         entity.setCosto(request.costo());
         entity.setDisponibili(request.disponibili());
+        entity.setNote(request.note());
     }
 
     @Override
@@ -85,7 +88,8 @@ public class ArticoloService extends CrudService<Articolo, Request, Response> {
                 entity.getMarca(),
                 entity.getModello(),
                 entity.getCosto(),
-                entity.getDisponibili());
+                entity.getDisponibili(),
+                entity.getNote());
     }
 }
 

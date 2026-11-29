@@ -13,7 +13,8 @@ public final class ArticoloDto {
             @NotBlank @Size(max = 100) String marca,
             @NotBlank @Size(max = 100) String modello,
             @DecimalMin("0") @Digits(integer = 10, fraction = 2) BigDecimal costo,
-            @NotNull @Min(0) Integer disponibili) {}
+            @NotNull @Min(0) Integer disponibili,
+            String note) {}
     public record Response(UUID id,
             UUID categoriaId,
             String codiceArticolo,
@@ -21,6 +22,7 @@ public final class ArticoloDto {
             String marca,
             String modello,
             BigDecimal costo,
-            Integer disponibili) {}
+            Integer disponibili,
+            String note) {}
 }
 

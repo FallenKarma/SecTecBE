@@ -27,6 +27,9 @@ public class Articolo {
     @Column(name = "descrizione", nullable = false, columnDefinition = "text")
     private String descrizione;
 
+    @Column(name = "note", columnDefinition = "text")
+    private String note;
+
     @NotBlank
     @Size(max = 100)
     @Column(name = "marca", nullable = false, length = 100)
@@ -90,6 +93,14 @@ public class Articolo {
 
     public String getMarca() {
         return marca;
+    }
+
+    public String getNote() {
+        return note;
+    }
+
+    public void setNote(String note) {
+        this.note = note;
     }
 
     public void setMarca(String marca) {

@@ -91,7 +91,7 @@ public class ClienteService extends CrudService<Cliente, Request, Response> {
 
     @Override
     protected Cliente createEntity(Request request) {
-        return new Cliente(references.find(User.class, request.userId()),
+        var entity = new Cliente(references.find(User.class, request.userId()),
                 request.indirizzo(),
                 request.cap(),
                 request.codiceFiscale(),
@@ -102,6 +102,8 @@ public class ClienteService extends CrudService<Cliente, Request, Response> {
                 request.cognome(),
                 request.iban(),
                 request.indirizzoFatturazione());
+        entity.setNote(request.note());
+        return entity;
     }
 
     @Override
@@ -117,6 +119,7 @@ public class ClienteService extends CrudService<Cliente, Request, Response> {
         entity.setCognome(request.cognome());
         entity.setIban(request.iban());
         entity.setIndirizzoFatturazione(request.indirizzoFatturazione());
+        entity.setNote(request.note());
     }
 
     @Override
@@ -131,7 +134,8 @@ public class ClienteService extends CrudService<Cliente, Request, Response> {
                 entity.getNome(),
                 entity.getCognome(),
                 entity.getIban(),
-                entity.getIndirizzoFatturazione());
+                entity.getIndirizzoFatturazione(),
+                entity.getNote());
     }
 }
 

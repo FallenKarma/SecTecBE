@@ -28,6 +28,11 @@ Il campo è restituito in dettaglio, elenco e ricerca; null (o omesso nel PUT)
 elimina le note. La migrazione V12 aggiunge la colonna PostgreSQL `text`,
 lasciando null per gli articoli esistenti.
 
+Anche i clienti accettano `note`, testo facoltativo multilinea, in POST e PUT,
+restituito in dettaglio, elenco e ricerca. Null o campo omesso nel PUT elimina
+le note. La migrazione V13 aggiunge la colonna `text` senza modificare gli altri
+dati dei clienti esistenti, le cui note restano null.
+
 ## Risorse e permessi
 
 I codici nella tabella sono salvati in permission.name. Spring li espone come authorities

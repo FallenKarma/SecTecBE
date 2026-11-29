@@ -39,6 +39,41 @@ class CrudApiTests {
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder encoder;
+    @Autowired jakarta.persistence.EntityManager entityManager;
+
+    @Test
+    void clientNotesPersistAcrossReloadsAndRemainOptional() throws Exception {
+        var body = new HashMap<String, Object>(Map.of("nome", "Giulia", "cognome", "Rossi"));
+        String notes = "Prima riga\nSeconda riga: è un cliente. " + "Testo lungo ".repeat(100);
+        body.put("note", notes);
+        var result = mvc.perform(authorized(post("/api/v1/clienti")).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body))).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.note").value(notes)).andReturn();
+        UUID id = UUID.fromString(json.readTree(result.getResponse().getContentAsString()).get("id").asText());
+        assertClientNotes(id, notes);
+        body.put("note", "Aggiornamento\nNuova riga");
+        mvc.perform(authorized(put("/api/v1/clienti/" + id)).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.note").value(body.get("note")));
+        assertClientNotes(id, (String) body.get("note"));
+        body.put("note", null);
+        mvc.perform(authorized(put("/api/v1/clienti/" + id)).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body))).andExpect(status().isOk());
+        assertClientNotes(id, null);
+        body.remove("note");
+        mvc.perform(authorized(post("/api/v1/clienti")).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body))).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.note").isEmpty());
+    }
+
+    private void assertClientNotes(UUID id, String expected) throws Exception {
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(jdbc.queryForObject("select note from cliente where id=?", String.class, id)).isEqualTo(expected);
+        var result = mvc.perform(authorized(get("/api/v1/clienti/" + id))).andExpect(status().isOk());
+        if (expected == null) result.andExpect(jsonPath("$.note").isEmpty());
+        else result.andExpect(jsonPath("$.note").value(expected));
+    }
 
     private MockHttpServletRequestBuilder authorized(MockHttpServletRequestBuilder request) {
         var permissions = jdbc.queryForList("select name from permission", String.class).stream()

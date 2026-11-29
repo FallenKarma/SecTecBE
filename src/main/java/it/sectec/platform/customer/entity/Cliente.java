@@ -59,6 +59,17 @@ public class Cliente {
     @Column(name = "indirizzo_fatturazione", nullable = true, length = 255)
     private String indirizzoFatturazione;
 
+    @Column(name = "note", columnDefinition = "text")
+    private String note;
+
+    public String getNote() {
+        return note;
+    }
+
+    public void setNote(String note) {
+        this.note = note;
+    }
+
     protected Cliente() {
     }
 

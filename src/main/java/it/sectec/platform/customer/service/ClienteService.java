@@ -103,6 +103,7 @@ public class ClienteService extends CrudService<Cliente, Request, Response> {
                 request.iban(),
                 request.indirizzoFatturazione());
         entity.setNote(request.note());
+        entity.setTelefono(request.telefono());
         return entity;
     }
 
@@ -120,6 +121,7 @@ public class ClienteService extends CrudService<Cliente, Request, Response> {
         entity.setIban(request.iban());
         entity.setIndirizzoFatturazione(request.indirizzoFatturazione());
         entity.setNote(request.note());
+        entity.setTelefono(request.telefono());
     }
 
     @Override
@@ -135,7 +137,8 @@ public class ClienteService extends CrudService<Cliente, Request, Response> {
                 entity.getCognome(),
                 entity.getIban(),
                 entity.getIndirizzoFatturazione(),
-                entity.getNote());
+                entity.getNote(),
+                entity.getTelefono());
     }
 }
 

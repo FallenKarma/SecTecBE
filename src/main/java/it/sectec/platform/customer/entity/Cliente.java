@@ -62,6 +62,18 @@ public class Cliente {
     @Column(name = "note", columnDefinition = "text")
     private String note;
 
+    @Size(max = 50)
+    @Column(name = "telefono", length = 50)
+    private String telefono;
+
+    public String getTelefono() {
+        return telefono;
+    }
+
+    public void setTelefono(String telefono) {
+        this.telefono = telefono;
+    }
+
     public String getNote() {
         return note;
     }

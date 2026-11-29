@@ -36,6 +36,25 @@ class InstallationGeolocationTests {
     @Autowired ObjectMapper json;
     @MockitoBean GoogleGeocodingService geocoding;
 
+    @Test void updatesClientsWithInstallationAndPreservesOmittedAssociations() throws Exception {
+        var first = UUID.randomUUID(); var second = UUID.randomUUID();
+        for (var id : List.of(first, second)) jdbc.update("insert into cliente(id,nome,cognome) values (?,'Mario','Rossi')", id);
+        var body = new HashMap<String, Object>(Map.of("tipoImpiantoId", type(), "nome", "Casa", "indirizzo", "Via Roma", "cap", "00100", "comune", "Roma", "clientiIds", List.of(first)));
+        String[] access = {"IMPIANTO_WRITE", "CLIENTE_READ", "CLIENTE_IMPIANTO_READ", "CLIENTE_IMPIANTO_WRITE"};
+        var created = mvc.perform(post("/api/v1/impianti").with(permissions(access)).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body))).andExpect(status().isCreated()).andReturn();
+        var plant = UUID.fromString(json.readTree(created.getResponse().getContentAsString()).path("id").asText());
+        body.put("nome", "Ufficio"); body.put("clientiIds", List.of(second, second));
+        mvc.perform(put("/api/v1/impianti/" + plant).with(permissions(access)).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body))).andExpect(status().isOk());
+        assertThat(jdbc.queryForList("select id_cliente from cliente_impianto where id_impianto=?", UUID.class, plant)).containsExactly(second);
+        body.remove("clientiIds");
+        mvc.perform(put("/api/v1/impianti/" + plant).with(permissions("IMPIANTO_WRITE")).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body))).andExpect(status().isOk());
+        assertThat(jdbc.queryForList("select id_cliente from cliente_impianto where id_impianto=?", UUID.class, plant)).containsExactly(second);
+        body.put("clientiIds", List.of());
+        mvc.perform(put("/api/v1/impianti/" + plant).with(permissions("IMPIANTO_WRITE")).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body))).andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/impianti/" + plant).with(permissions(access)).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body))).andExpect(status().isOk());
+        assertThat(jdbc.queryForList("select id_cliente from cliente_impianto where id_impianto=?", UUID.class, plant)).isEmpty();
+    }
+
     private UUID type() {
         var id = UUID.randomUUID();
         jdbc.update("insert into tipo_impianto(id,nome) values (?, 'Allarme')", id);

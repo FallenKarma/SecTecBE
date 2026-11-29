@@ -21,3 +21,7 @@ Tutte le scritture sugli impianti richiedono ruolo `ADMIN` e `IMPIANTO_WRITE`. I
 Il frontend carica le categorie con `CATEGORIA_READ`. In modifica abilita il selettore solo con i permessi di lettura e scrittura degli articoli associati. Ricerca e selezione non inviano scritture: il pulsante «Salva» invia un unico POST/PUT. «Annulla» scarta la selezione locale. Un errore nel caricamento delle associazioni blocca il salvataggio fino al recupero, evitando di inviare una lista vuota involontariamente.
 
 Non sono necessarie migrazioni: viene riutilizzata `impianto_articolo` con il vincolo univoco impianto/articolo e la quantità positiva già presenti nello schema.
+
+## Clienti nello stesso modulo
+
+Anche i clienti associati si modificano da «Modifica impianto», con lo stesso pulsante «Salva». Il PUT accetta `clientiIds`: lista vuota per rimuovere tutti i collegamenti, campo omesso o null per conservarli. La modifica richiede `CLIENTE_READ`, `CLIENTE_IMPIANTO_READ` e `CLIENTE_IMPIANTO_WRITE`, oltre al ruolo ADMIN e a IMPIANTO_WRITE. Dati, articoli e clienti partecipano alla stessa transazione.

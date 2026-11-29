@@ -20,7 +20,8 @@ public final class ClienteDto {
             @NotBlank @Size(max = 100) String cognome,
             @Size(max = 100) String iban,
             @Size(max = 255) String indirizzoFatturazione,
-            String note) {}
+            String note,
+            @Size(max = 50) String telefono) {}
     public record Response(UUID id,
             UUID userId,
             String indirizzo,
@@ -33,6 +34,7 @@ public final class ClienteDto {
             String cognome,
             String iban,
             String indirizzoFatturazione,
-            String note) {}
+            String note,
+            String telefono) {}
 }
 

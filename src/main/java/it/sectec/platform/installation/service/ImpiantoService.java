@@ -72,11 +72,10 @@ public class ImpiantoService extends CrudService<Impianto, Request, Response> {
     }
 
     @Override
-    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_IMPIANTO_WRITE')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_IMPIANTO_WRITE') and (#request.clientiIds() == null or (hasAuthority('PERM_CLIENTE_READ') and hasAuthority('PERM_CLIENTE_IMPIANTO_READ') and hasAuthority('PERM_CLIENTE_IMPIANTO_WRITE')))")
     public Response update(UUID id, Request request) {
         authorizeArticles(request);
-        // Client associations in this request are supported only during creation.
-        if (request.clientiIds() != null && !request.clientiIds().isEmpty()) throw new CrudException(400, "INVALID_REQUEST");
+
         return super.update(id, request);
     }
 
@@ -99,14 +98,19 @@ public class ImpiantoService extends CrudService<Impianto, Request, Response> {
     @PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_IMPIANTO_READ') and hasAuthority('PERM_CLIENTE_READ') and hasAuthority('PERM_CLIENTE_IMPIANTO_READ') and hasAuthority('PERM_CLIENTE_IMPIANTO_WRITE')")
     public java.util.List<AssociatedClient> updateClients(UUID id, ClientsRequest request) {
         var installation = impianti.findById(id).orElseThrow(() -> new CrudException(404, "NOT_FOUND"));
-        var selected = request.clientiIds().stream().distinct().toList();
+        replaceClients(installation, request.clientiIds());
+        return clientResponses(id);
+    }
+
+    private void replaceClients(Impianto installation, java.util.List<UUID> clientIds) {
+        if (clientIds == null) return;
+        var selected = clientIds.stream().distinct().toList();
         var clients = selected.stream().map(clientId -> references.find(it.sectec.platform.customer.entity.Cliente.class, clientId)).toList();
-        var existing = associations.findForInstallation(id);
+        var existing = associations.findForInstallation(installation.getId());
         var existingIds = existing.stream().map(link -> link.getCliente().getId()).collect(java.util.stream.Collectors.toSet());
         associations.deleteAll(existing.stream().filter(link -> !selected.contains(link.getCliente().getId())).toList());
         associations.saveAllAndFlush(clients.stream().filter(client -> !existingIds.contains(client.getId()))
                 .map(client -> new it.sectec.platform.installation.entity.ClienteImpianto(client, installation)).toList());
-        return clientResponses(id);
     }
 
     private java.util.List<AssociatedClient> clientResponses(UUID id) {
@@ -146,6 +150,7 @@ public class ImpiantoService extends CrudService<Impianto, Request, Response> {
         entity.setCodiceSim(request.codiceSim());
         entity.setComune(request.comune());
         entity.setDataInstallazione(request.dataInstallazione());
+        replaceClients(entity, request.clientiIds());
         replaceArticles(entity, request.articoli());
         if (addressChanged) geocode(entity);
     }

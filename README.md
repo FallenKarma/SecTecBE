@@ -225,8 +225,7 @@ Non vengono usati indirizzi formattati o altri contenuti restituiti da Google.
 Se non vuoto richiede anche `CLIENTE_READ` e `CLIENTE_IMPIANTO_WRITE`.
 Impianto e associazioni sono salvati nella stessa transazione; riferimenti non
 validi non creano alcun impianto. Gli identificativi ripetuti sono deduplicati.
-Il PUT non gestisce associazioni e rifiuta `clientiIds` non vuoto: per modificare
-associazioni esistenti restano disponibili le API `clienti-impianti`.
+Il PUT accetta anche `clientiIds`: sostituisce le associazioni nella stessa transazione dei dati e degli articoli. Una lista vuota rimuove tutti i clienti; campo omesso o null conserva i collegamenti. Richiede anche `CLIENTE_READ`, `CLIENTE_IMPIANTO_READ` e `CLIENTE_IMPIANTO_WRITE`, oltre ad ADMIN e IMPIANTO_WRITE.
 
 ### Eliminazione e associazioni di impianti esistenti
 

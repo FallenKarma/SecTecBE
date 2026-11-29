@@ -83,6 +83,49 @@ class CrudApiTests {
         return request.with(user("crud-test").authorities(adminAuthorities)).with(csrf());
     }
 
+    @Test
+    void clientPhonePersistsAndValidatesLength() throws Exception {
+        var body = new HashMap<String, Object>(Map.of("nome", "Giulia", "cognome", "Rossi", "note", "Da conservare"));
+        var result = mvc.perform(authorized(post("/api/v1/clienti")).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body))).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.telefono").isEmpty()).andReturn();
+        UUID existing = UUID.fromString(json.readTree(result.getResponse().getContentAsString()).get("id").asText());
+        body.put("telefono", "+39 06 0123-4567");
+        result = mvc.perform(authorized(post("/api/v1/clienti")).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body))).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.telefono").value(body.get("telefono"))).andReturn();
+        UUID created = UUID.fromString(json.readTree(result.getResponse().getContentAsString()).get("id").asText());
+        assertClientPhone(created, (String) body.get("telefono"));
+        for (UUID id : List.of(existing, created)) {
+            body.put("telefono", "0039 02 0098 7654");
+            mvc.perform(authorized(put("/api/v1/clienti/" + id)).contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(body))).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.note").value("Da conservare"));
+            assertClientPhone(id, (String) body.get("telefono"));
+        }
+        body.put("telefono", "1".repeat(51));
+        for (var request : List.of(post("/api/v1/clienti"), put("/api/v1/clienti/" + created))) {
+            mvc.perform(authorized(request).contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(body))).andExpect(status().isBadRequest());
+        }
+        assertClientPhone(created, "0039 02 0098 7654");
+        for (String phone : new String[]{"1".repeat(50), null}) {
+            body.put("telefono", phone);
+            mvc.perform(authorized(put("/api/v1/clienti/" + created)).contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(body))).andExpect(status().isOk());
+            assertClientPhone(created, phone);
+        }
+    }
+
+    private void assertClientPhone(UUID id, String expected) throws Exception {
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(jdbc.queryForObject("select telefono from cliente where id=?", String.class, id)).isEqualTo(expected);
+        var result = mvc.perform(authorized(get("/api/v1/clienti/" + id))).andExpect(status().isOk());
+        if (expected == null) result.andExpect(jsonPath("$.telefono").isEmpty());
+        else result.andExpect(jsonPath("$.telefono").value(expected));
+    }
+
     record Fixture(String entity, String path, Map<String, Object> body) {}
 
     // Crea un’assistenza direttamente sull’impianto e prova interventi su impianti diversi.

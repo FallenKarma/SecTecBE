@@ -33,6 +33,12 @@ restituito in dettaglio, elenco e ricerca. Null o campo omesso nel PUT elimina
 le note. La migrazione V13 aggiunge la colonna `text` senza modificare gli altri
 dati dei clienti esistenti, le cui note restano null.
 
+I clienti espongono inoltre `telefono`, stringa facoltativa fino a 50 caratteri,
+in POST, PUT e risposte di dettaglio, elenco e ricerca. Sono conservati prefissi,
+zeri iniziali e separatori; non viene imposta una formattazione nazionale.
+Null o campo omesso nel PUT cancella il valore. La migrazione V14 aggiunge
+`telefono varchar(50)`, inizialmente null per i clienti esistenti.
+
 ## Risorse e permessi
 
 I codici nella tabella sono salvati in permission.name. Spring li espone come authorities

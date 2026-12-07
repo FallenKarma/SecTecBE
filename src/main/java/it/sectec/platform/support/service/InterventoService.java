@@ -33,7 +33,7 @@ public class InterventoService extends CrudService<Intervento, Request, Response
     public Response get(UUID id) { return super.get(id); }
 
     @Override
-    @PreAuthorize("hasAuthority('PERM_INTERVENTO_WRITE')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_INTERVENTO_WRITE')")
     public Response create(Request request) { return super.create(request); }
 
     @Override
@@ -46,21 +46,32 @@ public class InterventoService extends CrudService<Intervento, Request, Response
 
     @Override
     protected Intervento createEntity(Request request) {
+        if (request.dataProgrammazione() == null) throw new CrudException(400, "INVALID_REQUEST");
+        validateTimes(request);
         var assistance = references.find(Assistenza.class, request.assistenzaId());
         if (assistance != null && (assistance.getImpianto() == null ||
                 !assistance.getImpianto().getId().equals(request.impiantoId()))) {
             throw new CrudException(400, "INCONSISTENT_ASSISTANCE");
         }
-        return new Intervento(references.find(Impianto.class, request.impiantoId()),
+        var entity = new Intervento(references.find(Impianto.class, request.impiantoId()),
                 references.find(TipoIntervento.class, request.tipoInterventoId()),
                 references.find(Assistenza.class, request.assistenzaId()),
-                request.data(),
+                request.dataProgrammazione(),
                 request.note(),
                 request.esito());
+        entity.setDataInizio(request.dataInizio());
+        entity.setDataFine(request.dataFine());
+        return entity;
     }
 
     @Override
     protected void updateEntity(Intervento entity, Request request) {
+        boolean admin = org.springframework.security.core.context.SecurityContextHolder.getContext()
+                .getAuthentication().getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        if (!admin && request.dataProgrammazione() != null && !request.dataProgrammazione().equals(entity.getDataProgrammazione())) {
+            throw new org.springframework.security.access.AccessDeniedException("FORBIDDEN");
+        }
+        validateTimes(request);
         var assistance = references.find(Assistenza.class, request.assistenzaId());
         if (assistance != null && (assistance.getImpianto() == null ||
                 !assistance.getImpianto().getId().equals(request.impiantoId()))) {
@@ -69,9 +80,17 @@ public class InterventoService extends CrudService<Intervento, Request, Response
         entity.setImpianto(references.find(Impianto.class, request.impiantoId()));
         entity.setTipoIntervento(references.find(TipoIntervento.class, request.tipoInterventoId()));
         entity.setAssistenza(references.find(Assistenza.class, request.assistenzaId()));
-        entity.setData(request.data());
+        if (request.dataProgrammazione() != null) entity.setDataProgrammazione(request.dataProgrammazione());
+        entity.setDataInizio(request.dataInizio());
+        entity.setDataFine(request.dataFine());
         entity.setNote(request.note());
         entity.setEsito(request.esito());
+    }
+
+    private void validateTimes(Request request) {
+        if (request.dataFine() != null && (request.dataInizio() == null || request.dataFine().isBefore(request.dataInizio()))) {
+            throw new CrudException(400, "INVALID_INTERVENTION_TIMES");
+        }
     }
 
     @Override
@@ -79,9 +98,11 @@ public class InterventoService extends CrudService<Intervento, Request, Response
         return new Response(entity.getId(), entity.getImpianto() == null ? null : entity.getImpianto().getId(),
                 entity.getTipoIntervento() == null ? null : entity.getTipoIntervento().getId(),
                 entity.getAssistenza() == null ? null : entity.getAssistenza().getId(),
-                entity.getData(),
+                entity.getDataProgrammazione(),
                 entity.getNote(),
-                entity.getEsito());
+                entity.getEsito(),
+                entity.getDataInizio(),
+                entity.getDataFine());
     }
 }
 

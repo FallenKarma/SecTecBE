@@ -29,8 +29,8 @@ public class Intervento {
     private Assistenza assistenza;
 
     @NotNull
-    @Column(name = "data", nullable = false)
-    private Instant data;
+    @Column(name = "data_programmazione", nullable = false)
+    private Instant dataProgrammazione;
 
     @Column(name = "note", nullable = true, columnDefinition = "text")
     private String note;
@@ -38,14 +38,24 @@ public class Intervento {
     @Column(name = "esito", nullable = true, columnDefinition = "text")
     private String esito;
 
+    @Column(name = "data_inizio")
+    private Instant dataInizio;
+    @Column(name = "data_fine")
+    private Instant dataFine;
+
+    public Instant getDataInizio() { return dataInizio; }
+    public void setDataInizio(Instant value) { dataInizio = value; }
+    public Instant getDataFine() { return dataFine; }
+    public void setDataFine(Instant value) { dataFine = value; }
+
     protected Intervento() {
     }
 
-    public Intervento(Impianto impianto, TipoIntervento tipoIntervento, Assistenza assistenza, Instant data, String note, String esito) {
+    public Intervento(Impianto impianto, TipoIntervento tipoIntervento, Assistenza assistenza, Instant dataProgrammazione, String note, String esito) {
         this.impianto = impianto;
         this.tipoIntervento = tipoIntervento;
         this.assistenza = assistenza;
-        this.data = data;
+        this.dataProgrammazione = dataProgrammazione;
         this.note = note;
         this.esito = esito;
     }
@@ -78,12 +88,12 @@ public class Intervento {
         this.assistenza = assistenza;
     }
 
-    public Instant getData() {
-        return data;
+    public Instant getDataProgrammazione() {
+        return dataProgrammazione;
     }
 
-    public void setData(Instant data) {
-        this.data = data;
+    public void setDataProgrammazione(Instant dataProgrammazione) {
+        this.dataProgrammazione = dataProgrammazione;
     }
 
     public String getNote() {

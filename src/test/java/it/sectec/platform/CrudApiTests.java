@@ -153,7 +153,7 @@ class CrudApiTests {
                 .content(json.writeValueAsString(supportBody))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.impiantoId").value(other.toString()));
         var interventionBody = new HashMap<String, Object>(Map.of("impiantoId", plant,
-                "tipoInterventoId", interventionType, "assistenzaId", support, "data", "2026-10-29T10:00:00Z"));
+                "tipoInterventoId", interventionType, "assistenzaId", support, "data_programmazione", "2026-10-29T10:00:00Z"));
         mvc.perform(authorized(post("/api/v1/interventi")).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(interventionBody))).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INCONSISTENT_ASSISTANCE"));

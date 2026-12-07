@@ -1,6 +1,7 @@
 package it.sectec.platform.support.dto;
 
 import jakarta.validation.constraints.*;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.UUID;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -12,15 +13,19 @@ public final class InterventoDto {
             @NotNull UUID impiantoId,
             @NotNull UUID tipoInterventoId,
             UUID assistenzaId,
-            @NotNull Instant data,
+            @JsonProperty("data_programmazione") Instant dataProgrammazione,
             String note,
-            String esito) {}
+            String esito,
+            Instant dataInizio,
+            Instant dataFine) {}
     public record Response(UUID id,
             UUID impiantoId,
             UUID tipoInterventoId,
             UUID assistenzaId,
-            Instant data,
+            @JsonProperty("data_programmazione") Instant dataProgrammazione,
             String note,
-            String esito) {}
+            String esito,
+            Instant dataInizio,
+            Instant dataFine) {}
 }
 

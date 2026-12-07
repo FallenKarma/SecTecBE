@@ -179,3 +179,29 @@ quantità intera >= 1 e una sola riga per coppia. I duplicati restituiscono 409.
 Le immagini, i documenti e `/api/v1/bolle-articoli` usano `articoloId`.
 I numeri frazionari nei campi interi vengono rifiutati, senza troncamento.
 Installazioni e bolle non aggiornano automaticamente `disponibili` in questa versione.
+
+## Date degli interventi
+
+La migrazione V15 rinomina `intervento.data` in `data_programmazione` conservando
+integralmente i valori esistenti. Aggiunge `data_inizio` e `data_fine`, inizialmente
+null. Le tre colonne sono `timestamptz`; le API usano istanti ISO 8601 con offset
+(o `Z`) e i moduli mostrano data e ora nel fuso locale del browser.
+
+Il DTO usa `data_programmazione`, `dataInizio` e `dataFine`; il vecchio campo
+`data` non fa più parte del contratto. Aggiornare frontend e backend insieme.
+
+- POST `/api/v1/interventi`: richiede ruolo `ADMIN`, permesso `INTERVENTO_WRITE`
+  e `data_programmazione` valorizzata.
+- PUT: richiede `INTERVENTO_WRITE`. Solo ADMIN può cambiare la programmazione.
+  Un non amministratore può omettere il campo o reinviare lo stesso istante;
+  un valore diverso restituisce 403. Null/omesso conserva la programmazione.
+- `dataInizio` e `dataFine` sono facoltativi; nel PUT null/omesso li cancella.
+  Una fine valorizzata richiede l'inizio e non può precederlo
+  (`400 INVALID_INTERVENTION_TIMES`, con vincolo equivalente nel database).
+- GET dettaglio ed elenco restituiscono i tre campi con `INTERVENTO_READ`.
+
+La creazione imposta la programmazione senza inventare orari effettivi. Alla
+modifica, l'interfaccia precompila l'inizio mancante con la programmazione e la
+sola data di fine mancante con il giorno programmato. L'ora di fine rimane vuota:
+finché non è inserita, `dataFine` è null. Gli orari già salvati hanno precedenza
+sulla precompilazione. Elenco, filtro e storico impianto usano la programmazione.

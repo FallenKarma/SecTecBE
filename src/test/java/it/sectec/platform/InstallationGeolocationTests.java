@@ -91,7 +91,7 @@ class InstallationGeolocationTests {
             jdbc.update("insert into cliente(id,nome,cognome) values (?,'Mario','Rossi')", client);
             jdbc.update("insert into cliente_impianto(id,id_cliente,id_impianto) values (?,?,?)", UUID.randomUUID(), client, plant);
             jdbc.update("insert into tipo_intervento(id,nome) values (?,'Controllo')", interventionType);
-            jdbc.update("insert into intervento(id,id_impianto,id_tipo_intervento,data) values (?,?,?,now())", intervention, plant, interventionType);
+            jdbc.update("insert into intervento(id,id_impianto,id_tipo_intervento,data_programmazione) values (?,?,?,now())", intervention, plant, interventionType);
             mvc.perform(delete("/api/v1/impianti/" + plant).with(permissions("IMPIANTO_WRITE")).with(csrf())).andExpect(status().isConflict());
             assertThat(jdbc.queryForObject("select count(*) from cliente_impianto where id_impianto = ?", Long.class, plant)).isEqualTo(1L);
             assertThat(jdbc.queryForObject("select count(*) from impianto where id = ?", Long.class, plant)).isEqualTo(1L);

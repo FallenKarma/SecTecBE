@@ -1,0 +1,112 @@
+package it.sectec.platform;
+
+import java.util.*;
+import java.time.Instant;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.annotation.Transactional;
+import org.testcontainers.junit.jupiter.*;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.ObjectMapper;
+import static org.assertj.core.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Testcontainers
+@Transactional
+class InterventionTimingTests {
+    @Container @ServiceConnection
+    static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17.11");
+    @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired ObjectMapper json;
+    @Autowired jakarta.persistence.EntityManager em;
+
+    private MockHttpServletRequestBuilder access(MockHttpServletRequestBuilder request, boolean admin) {
+        var grants = new ArrayList<SimpleGrantedAuthority>();
+        grants.add(new SimpleGrantedAuthority("PERM_INTERVENTO_WRITE"));
+        grants.add(new SimpleGrantedAuthority("PERM_INTERVENTO_READ"));
+        grants.add(new SimpleGrantedAuthority(admin ? "ROLE_ADMIN" : "ROLE_Tecnico"));
+        return request.with(user("operator").authorities(grants)).with(csrf());
+    }
+    private Map<String, Object> body() {
+        UUID type = UUID.randomUUID(), plant = UUID.randomUUID(), interventionType = UUID.randomUUID();
+        jdbc.update("insert into tipo_impianto(id,nome) values (?, 'Allarme')", type);
+        jdbc.update("insert into impianto(id,id_tipo_impianto,indirizzo,cap,nome,comune) values (?,?,'Via Roma','00100','Casa','Roma')", plant, type);
+        jdbc.update("insert into tipo_intervento(id,nome) values (?, 'Controllo')", interventionType);
+        return new HashMap<>(Map.of("impiantoId", plant, "tipoInterventoId", interventionType, "data_programmazione", "2026-10-28T23:30:45Z"));
+    }
+    private void update(UUID id, Map<String, Object> body, boolean admin, int status) throws Exception {
+        mvc.perform(access(put("/api/v1/interventi/" + id), admin).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body))).andExpect(status().is(status));
+    }
+    @Test void schedulingRequiresAdminAndExecutionTimesPersist() throws Exception {
+        var body = body();
+        mvc.perform(access(post("/api/v1/interventi"), false).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/interventi").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body))).andExpect(status().isForbidden());
+        var result = mvc.perform(access(post("/api/v1/interventi"), true).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body))).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data").doesNotExist()).andExpect(jsonPath("$.dataInizio").isEmpty())
+                .andExpect(jsonPath("$.dataFine").isEmpty()).andReturn();
+        UUID id = UUID.fromString(json.readTree(result.getResponse().getContentAsString()).get("id").asText());
+        body.put("dataInizio", "2026-10-29T00:00:00Z");
+        body.put("dataFine", "2026-10-29T01:15:00Z");
+        update(id, body, false, 200); // Echoing the unchanged schedule is allowed.
+        body.put("data_programmazione", "2026-10-30T10:00:00Z");
+        update(id, body, false, 403);
+        body.remove("data_programmazione");
+        update(id, body, false, 200); // Omitting it preserves the existing schedule.
+        em.flush(); em.clear();
+        assertThat(jdbc.queryForObject("select data_programmazione from intervento where id=?", java.sql.Timestamp.class, id).toInstant()).isEqualTo(Instant.parse("2026-10-28T23:30:45Z"));
+        assertThat(jdbc.queryForObject("select data_inizio from intervento where id=?", java.sql.Timestamp.class, id).toInstant()).isEqualTo(Instant.parse("2026-10-29T00:00:00Z"));
+        assertThat(jdbc.queryForObject("select data_fine from intervento where id=?", java.sql.Timestamp.class, id).toInstant()).isEqualTo(Instant.parse("2026-10-29T01:15:00Z"));
+        mvc.perform(access(get("/api/v1/interventi/" + id), false)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.dataInizio").value(body.get("dataInizio")))
+                .andExpect(jsonPath("$.dataFine").value(body.get("dataFine")));
+        body.put("data_programmazione", "2026-10-30T10:00:00Z");
+        update(id, body, true, 200);
+        body.put("dataFine", "2026-10-28T00:00:00Z");
+        update(id, body, true, 400);
+    }
+    @Test void creationRequiresScheduleAndRejectsIncompleteEnd() throws Exception {
+        var body = body();
+        body.remove("data_programmazione");
+        mvc.perform(access(post("/api/v1/interventi"), true).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body))).andExpect(status().isBadRequest());
+        body.put("data_programmazione", "2026-10-29T10:00:00Z");
+        body.put("dataFine", "2026-10-29T11:00:00Z");
+        mvc.perform(access(post("/api/v1/interventi"), true).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body))).andExpect(status().isBadRequest());
+    }
+    @Test void migrationPreservesExistingSchedule() throws Exception {
+        String schema = "timing_migration";
+        var source = new org.springframework.jdbc.datasource.DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        var sql = new JdbcTemplate(source);
+        try {
+            org.flywaydb.core.Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema).target("14").load().migrate();
+            UUID type = UUID.randomUUID(), plant = UUID.randomUUID(), kind = UUID.randomUUID(), id = UUID.randomUUID();
+            sql.update("insert into timing_migration.tipo_impianto(id,nome) values (?, 'Tipo')", type);
+            sql.update("insert into timing_migration.impianto(id,id_tipo_impianto,indirizzo,cap,nome,comune) values (?,?,'Via Roma','00100','Casa','Roma')", plant, type);
+            sql.update("insert into timing_migration.tipo_intervento(id,nome) values (?, 'Tipo')", kind);
+            sql.update("insert into timing_migration.intervento(id,id_impianto,id_tipo_intervento,data) values (?,?,?,?::timestamptz)", id, plant, kind, "2026-01-02T03:04:05Z");
+            org.flywaydb.core.Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema).load().migrate();
+            assertThat(sql.queryForObject("select data_programmazione from timing_migration.intervento where id=?", java.sql.Timestamp.class, id).toInstant()).isEqualTo(Instant.parse("2026-01-02T03:04:05Z"));
+            assertThat(sql.queryForObject("select count(*) from timing_migration.intervento where data_inizio is null and data_fine is null", Integer.class)).isEqualTo(1);
+        } finally { sql.execute("drop schema if exists timing_migration cascade"); }
+    }
+}

@@ -202,7 +202,7 @@
       "impiantoId": "$Impianto",
       "tipoInterventoId": "$TipoIntervento",
       "assistenzaId": "$Assistenza",
-      "data": "2026-10-25T10:00:00Z",
+      "data_programmazione": "2026-10-25T10:00:00Z",
       "note": null,
       "esito": null
     }

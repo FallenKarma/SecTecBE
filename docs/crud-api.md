@@ -205,3 +205,14 @@ modifica, l'interfaccia precompila l'inizio mancante con la programmazione e la
 sola data di fine mancante con il giorno programmato. L'ora di fine rimane vuota:
 finché non è inserita, `dataFine` è null. Gli orari già salvati hanno precedenza
 sulla precompilazione. Elenco, filtro e storico impianto usano la programmazione.
+
+## Telefono utente
+
+La migrazione V16 aggiunge `app_user.telefono varchar(50)`, facoltativo e null
+per gli utenti esistenti. `POST /api/v1/users`, `POST /api/v1/users/provision`
+e `PUT /api/v1/users/{id}` accettano `telefono`, stringa fino a 50 caratteri.
+Dettaglio, elenco e ricerca utenti lo restituiscono. Null o campo omesso nel PUT
+cancella il valore, coerentemente con gli altri campi facoltativi.
+Prefissi, zeri iniziali e separatori sono conservati. I permessi esistenti
+rimangono applicati; cambiare solo il telefono non invalida le credenziali,
+non modifica password, stato, ruoli o verifica email.

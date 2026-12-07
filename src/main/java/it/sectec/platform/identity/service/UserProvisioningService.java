@@ -58,6 +58,7 @@ public class UserProvisioningService {
         var user = new User(email, encoder.encode(password), "ACTIVE", null,
                 request.nome().trim(), request.cognome().trim());
         user.setPasswordChangeRequired(true);
+        user.setTelefono(request.telefono());
         users.save(user);
         for (var role : selected) assignments.save(new UserRole(user, role, Instant.now()));
         users.flush();

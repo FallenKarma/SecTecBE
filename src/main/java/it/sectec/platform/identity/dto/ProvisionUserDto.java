@@ -9,7 +9,8 @@ public final class ProvisionUserDto {
     public record Request(@NotBlank @Size(max = 100) String nome,
                           @NotBlank @Size(max = 100) String cognome,
                           @NotBlank @Email @Size(max = 254) String email,
-                          @NotNull @Size(max = 100) List<@NotNull UUID> roleIds) {}
+                          @NotNull @Size(max = 100) List<@NotNull UUID> roleIds,
+                          @Size(max = 50) String telefono) {}
     public record Created(UUID id, String temporaryPassword) {}
     public record Response(UUID id, String temporaryPassword, boolean emailSent) {}
     public record Retry(@NotBlank @Size(max = 72) String temporaryPassword) {}

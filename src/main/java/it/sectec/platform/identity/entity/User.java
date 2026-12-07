@@ -55,6 +55,13 @@ public class User {
     @Column(name = "cognome", nullable = false, length = 100)
     private String cognome;
 
+    @Size(max = 50)
+    @Column(name = "telefono", length = 50)
+    private String telefono;
+
+    public String getTelefono() { return telefono; }
+    public void setTelefono(String telefono) { this.telefono = telefono; }
+
     protected User() {
     }
 

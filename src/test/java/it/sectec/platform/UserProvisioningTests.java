@@ -46,6 +46,52 @@ class UserProvisioningTests {
     String email;
 
     @BeforeEach void setup() { email = UUID.randomUUID() + "@example.test"; }
+
+    @Test void phoneIsOptionalAndPersistsThroughCreationAndUpdates() throws Exception {
+        for (boolean provision : List.of(true, false)) {
+            email = UUID.randomUUID() + "@example.test";
+            var payload = new HashMap<String, Object>(input(List.of()));
+            payload.put("status", "ACTIVE");
+            payload.put("password", "Initial-password-123");
+            if (provision) {
+                payload.remove("status");
+                payload.remove("password");
+            } else payload.remove("roleIds");
+            String path = provision ? "/api/v1/users/provision" : "/api/v1/users";
+            payload.put("telefono", "1".repeat(51));
+            mvc.perform(admin(body(post(path), payload))).andExpect(status().isBadRequest());
+            payload.put("telefono", "+39 06 0012-3456");
+            String result = mvc.perform(admin(body(post(path), payload))).andExpect(status().isCreated())
+                    .andReturn().getResponse().getContentAsString();
+            UUID id = UUID.fromString(JsonPath.read(result, "$.id"));
+            assertPhone(id, "+39 06 0012-3456");
+            String hash = jdbc.queryForObject("select hashed_password from app_user where id=?", String.class, id);
+            Long version = jdbc.queryForObject("select credentials_version from app_user where id=?", Long.class, id);
+            var update = new HashMap<String, Object>(Map.of("nome", "Anna", "cognome", "Rossi", "email", email, "status", "ACTIVE"));
+            update.put("telefono", "1".repeat(51));
+            mvc.perform(admin(body(put("/api/v1/users/" + id), update))).andExpect(status().isBadRequest());
+            assertPhone(id, "+39 06 0012-3456");
+            for (String phone : new String[]{"0039 02 0098 7654", "1".repeat(50), null}) {
+                update.put("telefono", phone);
+                mvc.perform(admin(body(put("/api/v1/users/" + id), update))).andExpect(status().isOk());
+                assertPhone(id, phone);
+            }
+            assertThat(jdbc.queryForObject("select hashed_password from app_user where id=?", String.class, id)).isEqualTo(hash);
+            assertThat(jdbc.queryForObject("select credentials_version from app_user where id=?", Long.class, id)).isEqualTo(version);
+            payload.remove("telefono");
+            payload.put("email", UUID.randomUUID() + "@example.test");
+            result = mvc.perform(admin(body(post(path), payload))).andExpect(status().isCreated())
+                    .andReturn().getResponse().getContentAsString();
+            assertPhone(UUID.fromString(JsonPath.read(result, "$.id")), null);
+        }
+    }
+
+    private void assertPhone(UUID id, String expected) throws Exception {
+        assertThat(jdbc.queryForObject("select telefono from app_user where id=?", String.class, id)).isEqualTo(expected);
+        var result = mvc.perform(admin(get("/api/v1/users/" + id))).andExpect(status().isOk());
+        if (expected == null) result.andExpect(jsonPath("$.telefono").isEmpty());
+        else result.andExpect(jsonPath("$.telefono").value(expected));
+    }
     MockHttpServletRequestBuilder admin(MockHttpServletRequestBuilder req) {
         return req.with(user("admin").authorities(new SimpleGrantedAuthority("ROLE_ADMIN"),
                 new SimpleGrantedAuthority("PERM_USER_WRITE"), new SimpleGrantedAuthority("PERM_USER_READ"),

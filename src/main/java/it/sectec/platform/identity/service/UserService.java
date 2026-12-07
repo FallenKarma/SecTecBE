@@ -85,12 +85,14 @@ public class UserService extends CrudService<User, Request, Response> {
 
     @Override
     protected User createEntity(Request request) {
-        return new User(request.email().trim().toLowerCase(java.util.Locale.ROOT),
+        var entity = new User(request.email().trim().toLowerCase(java.util.Locale.ROOT),
                 encodePassword(request.password()),
                 request.status(),
                 request.emailVerifiedAt(),
                 request.nome(),
                 request.cognome());
+        entity.setTelefono(request.telefono());
+        return entity;
     }
 
     @Override
@@ -103,6 +105,7 @@ public class UserService extends CrudService<User, Request, Response> {
         entity.setEmailVerifiedAt(request.emailVerifiedAt());
         entity.setNome(request.nome());
         entity.setCognome(request.cognome());
+        entity.setTelefono(request.telefono());
     }
 
     @Override
@@ -111,7 +114,8 @@ public class UserService extends CrudService<User, Request, Response> {
                 entity.getStatus(),
                 entity.getEmailVerifiedAt(),
                 entity.getNome(),
-                entity.getCognome());
+                entity.getCognome(),
+                entity.getTelefono());
     }
 
     private String encodePassword(String password) {

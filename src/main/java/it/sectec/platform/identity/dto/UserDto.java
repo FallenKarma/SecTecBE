@@ -14,7 +14,8 @@ public final class UserDto {
             @NotBlank @Size(max = 32) @Pattern(regexp = "ACTIVE|DISABLED|LOCKED|PENDING_VERIFICATION") String status,
             Instant emailVerifiedAt,
             @NotBlank @Size(max = 100) String nome,
-            @NotBlank @Size(max = 100) String cognome) {
+            @NotBlank @Size(max = 100) String cognome,
+            @Size(max = 50) String telefono) {
         @Override public String toString() { return "UserRequest[credentials redacted]"; }
     }
     public record Response(UUID id,
@@ -22,6 +23,7 @@ public final class UserDto {
             String status,
             Instant emailVerifiedAt,
             String nome,
-            String cognome) {}
+            String cognome,
+            String telefono) {}
 }
 

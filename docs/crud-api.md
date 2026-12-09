@@ -216,3 +216,18 @@ cancella il valore, coerentemente con gli altri campi facoltativi.
 Prefissi, zeri iniziali e separatori sono conservati. I permessi esistenti
 rimangono applicati; cambiare solo il telefono non invalida le credenziali,
 non modifica password, stato, ruoli o verifica email.
+
+## Note interne degli interventi
+
+La migrazione V17 aggiunge `intervento.note_interne text`, facoltativo.
+`noteInterne` è riservato al ruolo `ADMIN`, oltre ai normali permessi
+`INTERVENTO_READ` per leggere e `INTERVENTO_WRITE` per scrivere.
+Solo ADMIN può inserirlo in creazione e modificarlo nel PUT; per ADMIN,
+null o campo omesso nel PUT cancella le note interne.
+
+Per gli altri utenti il campo è escluso dalle risposte di dettaglio, elenco e
+aggiornamento. Un PUT con un valore non null (anche stringa vuota) restituisce
+403 prima di modificare l'entità. Campo omesso o null conserva sempre le note
+interne, permettendo ai tecnici di aggiornare gli altri dati senza cancellarle.
+La POST resta riservata ad ADMIN. Il frontend mostra textarea e dettaglio delle
+note interne solo agli ADMIN; le note ordinarie mantengono i permessi esistenti.

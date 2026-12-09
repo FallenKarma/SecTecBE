@@ -61,13 +61,16 @@ public class InterventoService extends CrudService<Intervento, Request, Response
                 request.esito());
         entity.setDataInizio(request.dataInizio());
         entity.setDataFine(request.dataFine());
+        entity.setNoteInterne(request.noteInterne());
         return entity;
     }
 
     @Override
     protected void updateEntity(Intervento entity, Request request) {
-        boolean admin = org.springframework.security.core.context.SecurityContextHolder.getContext()
-                .getAuthentication().getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean admin = isAdmin();
+        if (!admin && request.noteInterne() != null) {
+            throw new org.springframework.security.access.AccessDeniedException("FORBIDDEN");
+        }
         if (!admin && request.dataProgrammazione() != null && !request.dataProgrammazione().equals(entity.getDataProgrammazione())) {
             throw new org.springframework.security.access.AccessDeniedException("FORBIDDEN");
         }
@@ -85,6 +88,13 @@ public class InterventoService extends CrudService<Intervento, Request, Response
         entity.setDataFine(request.dataFine());
         entity.setNote(request.note());
         entity.setEsito(request.esito());
+        if (admin) entity.setNoteInterne(request.noteInterne());
+    }
+
+    private boolean isAdmin() {
+        var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
     }
 
     private void validateTimes(Request request) {
@@ -102,7 +112,8 @@ public class InterventoService extends CrudService<Intervento, Request, Response
                 entity.getNote(),
                 entity.getEsito(),
                 entity.getDataInizio(),
-                entity.getDataFine());
+                entity.getDataFine(),
+                isAdmin() ? entity.getNoteInterne() : null);
     }
 }
 

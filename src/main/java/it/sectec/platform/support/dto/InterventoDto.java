@@ -17,7 +17,8 @@ public final class InterventoDto {
             String note,
             String esito,
             Instant dataInizio,
-            Instant dataFine) {}
+            Instant dataFine,
+            String noteInterne) {}
     public record Response(UUID id,
             UUID impiantoId,
             UUID tipoInterventoId,
@@ -26,6 +27,8 @@ public final class InterventoDto {
             String note,
             String esito,
             Instant dataInizio,
-            Instant dataFine) {}
+            Instant dataFine,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+            String noteInterne) {}
 }
 

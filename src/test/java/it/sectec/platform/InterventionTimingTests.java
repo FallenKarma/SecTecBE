@@ -93,6 +93,54 @@ class InterventionTimingTests {
         mvc.perform(access(post("/api/v1/interventi"), true).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(body))).andExpect(status().isBadRequest());
     }
+
+    @Test void internalNotesAreAdminOnlyAndSurviveTechnicianUpdates() throws Exception {
+        var body = body();
+        String secret = "Nota riservata\nSeconda riga " + "testo lungo ".repeat(100);
+        body.put("noteInterne", secret);
+        mvc.perform(access(post("/api/v1/interventi"), false).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body))).andExpect(status().isForbidden());
+        var result = mvc.perform(access(post("/api/v1/interventi"), true).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body))).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.noteInterne").value(secret)).andReturn();
+        UUID id = UUID.fromString(json.readTree(result.getResponse().getContentAsString()).get("id").asText());
+        assertInternalNotes(id, secret);
+        mvc.perform(access(get("/api/v1/interventi"), true)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].noteInterne").value(secret));
+        for (String path : List.of("/api/v1/interventi/" + id, "/api/v1/interventi")) {
+            String response = mvc.perform(access(get(path), false)).andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(response).doesNotContain("noteInterne", "Nota riservata");
+            mvc.perform(get(path).with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
+        }
+        for (String attempted : List.of("Modifica non autorizzata", "", secret)) {
+            body.put("noteInterne", attempted);
+            update(id, body, false, 403);
+        }
+        for (boolean omitted : List.of(true, false)) {
+            if (omitted) body.remove("noteInterne"); else body.put("noteInterne", null);
+            body.put("note", "Nota ordinaria aggiornata");
+            String response = mvc.perform(access(put("/api/v1/interventi/" + id), false)
+                    .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertThat(response).doesNotContain("noteInterne", "Nota riservata");
+            assertInternalNotes(id, secret);
+        }
+        body.put("noteInterne", "Aggiornamento riservato\nAltra riga");
+        update(id, body, true, 200);
+        assertInternalNotes(id, (String) body.get("noteInterne"));
+        body.put("noteInterne", null);
+        update(id, body, true, 200);
+        assertInternalNotes(id, null);
+    }
+
+    private void assertInternalNotes(UUID id, String expected) throws Exception {
+        em.flush(); em.clear();
+        assertThat(jdbc.queryForObject("select note_interne from intervento where id=?", String.class, id)).isEqualTo(expected);
+        var result = mvc.perform(access(get("/api/v1/interventi/" + id), true)).andExpect(status().isOk());
+        if (expected == null) result.andExpect(jsonPath("$.noteInterne").doesNotExist());
+        else result.andExpect(jsonPath("$.noteInterne").value(expected));
+    }
     @Test void migrationPreservesExistingSchedule() throws Exception {
         String schema = "timing_migration";
         var source = new org.springframework.jdbc.datasource.DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());

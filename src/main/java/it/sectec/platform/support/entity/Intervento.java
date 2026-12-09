@@ -35,6 +35,12 @@ public class Intervento {
     @Column(name = "note", nullable = true, columnDefinition = "text")
     private String note;
 
+    @Column(name = "note_interne", columnDefinition = "text")
+    private String noteInterne;
+
+    public String getNoteInterne() { return noteInterne; }
+    public void setNoteInterne(String value) { noteInterne = value; }
+
     @Column(name = "esito", nullable = true, columnDefinition = "text")
     private String esito;
 

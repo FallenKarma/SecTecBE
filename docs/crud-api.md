@@ -231,3 +231,27 @@ aggiornamento. Un PUT con un valore non null (anche stringa vuota) restituisce
 interne, permettendo ai tecnici di aggiornare gli altri dati senza cancellarle.
 La POST resta riservata ad ADMIN. Il frontend mostra textarea e dettaglio delle
 note interne solo agli ADMIN; le note ordinarie mantengono i permessi esistenti.
+
+## Interventi giornalieri e storico impianto (TASK 7)
+
+Per gli utenti non ADMIN, elenco e dettaglio degli interventi richiedono
+l'assegnazione all'utente autenticato e la programmazione nel giorno corrente
+in Europe/Rome. Il filtro viene applicato prima della paginazione. La finestra
+va dalle 00:00 incluse alle 00:00 del giorno successivo escluse, anche nei giorni
+di cambio dell'ora legale. Il PUT applica gli stessi vincoli e impedisce di
+cambiare impianto o programmazione. I controlli usano l'orologio del server.
+POST e DELETE degli interventi richiedono ADMIN e INTERVENTO_WRITE.
+
+GET /api/v1/interventi/{id}/storico?page=0&size=20 richiede INTERVENTO_READ e
+l'accesso all'intervento indicato. Restituisce una pagina degli interventi
+dello stesso impianto programmati prima dell'inizio del giorno corrente,
+ordinati dal più recente (id come spareggio). Include interventi assegnati ad
+altri tecnici, esclusivamente per consultazione. Non concede accesso al GET
+ordinario o al PUT degli interventi storici; non espone noteInterne ai non ADMIN.
+
+Anche elenco e dettaglio di user-interventi sono limitati agli interventi
+assegnati del giorno per i non ADMIN; comprendono tutti i partecipanti di tali
+interventi. POST, PUT e DELETE delle assegnazioni richiedono ADMIN oltre a
+USER_INTERVENTO_WRITE. I permessi READ restano necessari per la consultazione.
+Gli interventi esistenti senza assegnazioni restano visibili agli Admin: per
+renderli operativi ai tecnici occorre assegnarli e programmarli.

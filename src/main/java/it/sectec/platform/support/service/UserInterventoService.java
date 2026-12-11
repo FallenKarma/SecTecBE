@@ -15,32 +15,40 @@ import org.springframework.security.access.prepost.PreAuthorize;
 @Transactional
 public class UserInterventoService extends CrudService<UserIntervento, Request, Response> {
     private final EntityReferences references;
+    private final UserInterventoRepository assignments;
+    private final InterventionAccess access;
 
-    public UserInterventoService(UserInterventoRepository repository, EntityReferences references) {
+    public UserInterventoService(UserInterventoRepository repository, EntityReferences references, InterventionAccess access) {
         super(repository);
         this.references = references;
+        this.assignments = repository;
+        this.access = access;
     }
 
     @Override
     @Transactional(readOnly = true)
     @PreAuthorize("hasAuthority('PERM_USER_INTERVENTO_READ')")
-    public PageResponse<Response> list(int page, int size) { return super.list(page, size); }
+    public PageResponse<Response> list(int page, int size) { if (access.admin()) return super.list(page, size);
+        if (page < 0 || size < 1 || size > 100) throw new CrudException(400, "INVALID_PAGINATION");
+        var start = access.start();
+        var result = assignments.findDaily(access.userId(), start, access.end(start), org.springframework.data.domain.PageRequest.of(page, size, org.springframework.data.domain.Sort.by("id")));
+        return new PageResponse<>(result.getContent().stream().map(this::response).toList(), page, size, result.getTotalElements(), result.getTotalPages()); }
 
     @Override
     @Transactional(readOnly = true)
     @PreAuthorize("hasAuthority('PERM_USER_INTERVENTO_READ')")
-    public Response get(UUID id) { return super.get(id); }
+    public Response get(UUID id) { var entity = assignments.findById(id).orElseThrow(() -> new CrudException(404, "NOT_FOUND")); access.require(entity.getIntervento()); return response(entity); }
 
     @Override
-    @PreAuthorize("hasAuthority('PERM_USER_INTERVENTO_WRITE')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_USER_INTERVENTO_WRITE')")
     public Response create(Request request) { return super.create(request); }
 
     @Override
-    @PreAuthorize("hasAuthority('PERM_USER_INTERVENTO_WRITE')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_USER_INTERVENTO_WRITE')")
     public Response update(UUID id, Request request) { return super.update(id, request); }
 
     @Override
-    @PreAuthorize("hasAuthority('PERM_USER_INTERVENTO_WRITE')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_USER_INTERVENTO_WRITE')")
     public void delete(UUID id) { super.delete(id); }
 
     @Override

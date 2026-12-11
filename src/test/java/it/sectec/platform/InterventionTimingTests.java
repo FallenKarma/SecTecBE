@@ -35,12 +35,26 @@ class InterventionTimingTests {
     @Autowired ObjectMapper json;
     @Autowired jakarta.persistence.EntityManager em;
 
+    @org.springframework.test.context.bean.override.mockito.MockitoBean java.time.Clock clock;
+    private final UUID technician = UUID.randomUUID();
+    @org.junit.jupiter.api.BeforeEach void setupDay() {
+        setTime("2026-10-29T12:00:00Z");
+        jdbc.update("insert into app_user(id,email,hashed_password,status,nome,cognome) values (?,?,'hash','ACTIVE','Mario','Tecnico')", technician, technician + "@test.it");
+    }
+    private void setTime(String instant) {
+        org.mockito.Mockito.when(clock.withZone(java.time.ZoneId.of("Europe/Rome"))).thenReturn(java.time.Clock.fixed(Instant.parse(instant), java.time.ZoneId.of("Europe/Rome")));
+    }
+    private void assign(UUID intervention) {
+        jdbc.update("insert into user_intervento(id,id_intervento,id_user) values (?,?,?)", UUID.randomUUID(), intervention, technician);
+    }
     private MockHttpServletRequestBuilder access(MockHttpServletRequestBuilder request, boolean admin) {
         var grants = new ArrayList<SimpleGrantedAuthority>();
         grants.add(new SimpleGrantedAuthority("PERM_INTERVENTO_WRITE"));
         grants.add(new SimpleGrantedAuthority("PERM_INTERVENTO_READ"));
         grants.add(new SimpleGrantedAuthority(admin ? "ROLE_ADMIN" : "ROLE_Tecnico"));
-        return request.with(user("operator").authorities(grants)).with(csrf());
+        if (admin) return request.with(user("operator").authorities(grants)).with(csrf());
+        var profile = new it.sectec.platform.security.AccountPrincipal.Profile(technician, technician + "@test.it", "Mario", "Tecnico", Set.of("TECNICO"), Set.of("INTERVENTO_READ", "INTERVENTO_WRITE", "USER_INTERVENTO_READ", "USER_INTERVENTO_WRITE"), false);
+        return request.with(user(new it.sectec.platform.security.AccountPrincipal(profile, "hash", "ACTIVE", 0))).with(csrf());
     }
     private Map<String, Object> body() {
         UUID type = UUID.randomUUID(), plant = UUID.randomUUID(), interventionType = UUID.randomUUID();
@@ -64,6 +78,7 @@ class InterventionTimingTests {
                 .andExpect(jsonPath("$.data").doesNotExist()).andExpect(jsonPath("$.dataInizio").isEmpty())
                 .andExpect(jsonPath("$.dataFine").isEmpty()).andReturn();
         UUID id = UUID.fromString(json.readTree(result.getResponse().getContentAsString()).get("id").asText());
+        assign(id);
         body.put("dataInizio", "2026-10-29T00:00:00Z");
         body.put("dataFine", "2026-10-29T01:15:00Z");
         update(id, body, false, 200); // Echoing the unchanged schedule is allowed.
@@ -104,6 +119,7 @@ class InterventionTimingTests {
                 .content(json.writeValueAsString(body))).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.noteInterne").value(secret)).andReturn();
         UUID id = UUID.fromString(json.readTree(result.getResponse().getContentAsString()).get("id").asText());
+        assign(id);
         assertInternalNotes(id, secret);
         mvc.perform(access(get("/api/v1/interventi"), true)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].noteInterne").value(secret));
@@ -132,6 +148,59 @@ class InterventionTimingTests {
         body.put("noteInterne", null);
         update(id, body, true, 200);
         assertInternalNotes(id, null);
+    }
+
+    @Autowired it.sectec.platform.support.service.InterventionAccess interventionAccess;
+    @Test void calendarDayHandlesBothDaylightSavingTransitions() {
+        setTime("2026-03-29T12:00:00Z");
+        var start = interventionAccess.start();
+        assertThat(start).isEqualTo(Instant.parse("2026-03-28T23:00:00Z"));
+        assertThat(java.time.Duration.between(start, interventionAccess.end(start)).toHours()).isEqualTo(23);
+        setTime("2026-10-25T12:00:00Z");
+        start = interventionAccess.start();
+        assertThat(start).isEqualTo(Instant.parse("2026-10-24T22:00:00Z"));
+        assertThat(java.time.Duration.between(start, interventionAccess.end(start)).toHours()).isEqualTo(25);
+    }
+
+    @Test void dailyAccessHistoryAndMidnight() throws Exception {
+        var body = body();
+        UUID plant = (UUID) body.get("impiantoId");
+        UUID kind = (UUID) body.get("tipoInterventoId");
+        UUID today = UUID.randomUUID(), past = UUID.randomUUID(), future = UUID.randomUUID(), other = UUID.randomUUID();
+        for (var entry : Map.of(today, "2026-10-29T08:00:00Z", past, "2026-10-28T08:00:00Z", future, "2026-10-29T23:00:00Z", other, "2026-10-29T09:00:00Z").entrySet()) {
+            jdbc.update("insert into intervento(id,id_impianto,id_tipo_intervento,data_programmazione,note_interne) values (?,?,?,?::timestamptz,'secret')", entry.getKey(), plant, kind, entry.getValue());
+        }
+        assign(today); assign(past); assign(future);
+        // Multiple assignees must not duplicate the intervention in a page.
+        UUID second = UUID.randomUUID();
+        jdbc.update("insert into app_user(id,email,hashed_password,status,nome,cognome) values (?,?,'hash','ACTIVE','Altro','Tecnico')", second, second + "@test.it");
+        jdbc.update("insert into user_intervento(id,id_intervento,id_user) values (?,?,?)", UUID.randomUUID(), today, second);
+        mvc.perform(access(get("/api/v1/interventi?size=1"), false)).andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1)).andExpect(jsonPath("$.content[0].id").value(today.toString()));
+        for (UUID denied : List.of(past, future, other)) {
+            mvc.perform(access(get("/api/v1/interventi/" + denied), false)).andExpect(status().isForbidden());
+            update(denied, body, false, 403);
+            mvc.perform(access(get("/api/v1/interventi/" + denied + "/storico"), false)).andExpect(status().isForbidden());
+        }
+        mvc.perform(access(get("/api/v1/interventi/" + today + "/storico"), false)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalElements").value(1)).andExpect(jsonPath("$.content[0].id").value(past.toString())).andExpect(jsonPath("$.content[0].noteInterne").doesNotExist());
+        mvc.perform(access(post("/api/v1/user-interventi"), false).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("interventoId", other, "userId", technician)))).andExpect(status().isForbidden());
+        mvc.perform(access(get("/api/v1/user-interventi"), false)).andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(2));
+        UUID assignment = jdbc.queryForObject("select id from user_intervento where id_intervento=? and id_user=?", UUID.class, today, technician);
+        mvc.perform(access(delete("/api/v1/user-interventi/" + assignment), false)).andExpect(status().isForbidden());
+        mvc.perform(access(put("/api/v1/user-interventi/" + assignment), false).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("interventoId", other, "userId", technician)))).andExpect(status().isForbidden());
+        mvc.perform(access(delete("/api/v1/interventi/" + today), false)).andExpect(status().isForbidden());
+        var unrelated = body();
+        update(today, unrelated, false, 403);
+        UUID unrelatedPast = UUID.randomUUID();
+        jdbc.update("insert into intervento(id,id_impianto,id_tipo_intervento,data_programmazione) values (?,?,?,?::timestamptz)", unrelatedPast, unrelated.get("impiantoId"), unrelated.get("tipoInterventoId"), "2026-10-28T08:00:00Z");
+        mvc.perform(access(get("/api/v1/interventi/" + today + "/storico"), false)).andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+        body.remove("data_programmazione");
+        setTime("2026-10-29T22:59:59Z"); update(today, body, false, 200);
+        setTime("2026-10-29T23:00:00Z"); update(today, body, false, 403);
+        mvc.perform(access(get("/api/v1/interventi"), false)).andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(future.toString()));
+        mvc.perform(access(get("/api/v1/interventi/" + today + "/storico"), false)).andExpect(status().isForbidden());
+        setTime("2026-10-30T23:00:00Z");
+        mvc.perform(access(get("/api/v1/interventi"), false)).andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
     }
 
     private void assertInternalNotes(UUID id, String expected) throws Exception {

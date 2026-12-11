@@ -16,21 +16,29 @@ import org.springframework.security.access.prepost.PreAuthorize;
 @Transactional
 public class InterventoService extends CrudService<Intervento, Request, Response> {
     private final EntityReferences references;
+    private final InterventoRepository interventions;
+    private final InterventionAccess access;
 
-    public InterventoService(InterventoRepository repository, EntityReferences references) {
+    public InterventoService(InterventoRepository repository, EntityReferences references, InterventionAccess access) {
         super(repository);
         this.references = references;
+        this.interventions = repository;
+        this.access = access;
     }
 
     @Override
     @Transactional(readOnly = true)
     @PreAuthorize("hasAuthority('PERM_INTERVENTO_READ')")
-    public PageResponse<Response> list(int page, int size) { return super.list(page, size); }
+    public PageResponse<Response> list(int page, int size) { if (access.admin()) return super.list(page, size);
+        if (page < 0 || size < 1 || size > 100) throw new CrudException(400, "INVALID_PAGINATION");
+        var start = access.start();
+        var result = interventions.findDaily(access.userId(), start, access.end(start), org.springframework.data.domain.PageRequest.of(page, size, org.springframework.data.domain.Sort.by("id")));
+        return new PageResponse<>(result.getContent().stream().map(this::response).toList(), page, size, result.getTotalElements(), result.getTotalPages()); }
 
     @Override
     @Transactional(readOnly = true)
     @PreAuthorize("hasAuthority('PERM_INTERVENTO_READ')")
-    public Response get(UUID id) { return super.get(id); }
+    public Response get(UUID id) { var entity = interventions.findById(id).orElseThrow(() -> new CrudException(404, "NOT_FOUND")); access.require(entity); return response(entity); }
 
     @Override
     @PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_INTERVENTO_WRITE')")
@@ -41,7 +49,7 @@ public class InterventoService extends CrudService<Intervento, Request, Response
     public Response update(UUID id, Request request) { return super.update(id, request); }
 
     @Override
-    @PreAuthorize("hasAuthority('PERM_INTERVENTO_WRITE')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('PERM_INTERVENTO_WRITE')")
     public void delete(UUID id) { super.delete(id); }
 
     @Override
@@ -67,7 +75,9 @@ public class InterventoService extends CrudService<Intervento, Request, Response
 
     @Override
     protected void updateEntity(Intervento entity, Request request) {
+        access.require(entity);
         boolean admin = isAdmin();
+        if (!admin && !entity.getImpianto().getId().equals(request.impiantoId())) throw new org.springframework.security.access.AccessDeniedException("FORBIDDEN");
         if (!admin && request.noteInterne() != null) {
             throw new org.springframework.security.access.AccessDeniedException("FORBIDDEN");
         }
@@ -91,11 +101,17 @@ public class InterventoService extends CrudService<Intervento, Request, Response
         if (admin) entity.setNoteInterne(request.noteInterne());
     }
 
-    private boolean isAdmin() {
-        var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        return authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasAuthority('PERM_INTERVENTO_READ')")
+    public PageResponse<Response> history(UUID id, int page, int size) {
+        if (page < 0 || size < 1 || size > 100) throw new CrudException(400, "INVALID_PAGINATION");
+        var current = interventions.findById(id).orElseThrow(() -> new CrudException(404, "NOT_FOUND"));
+        access.require(current);
+        var result = interventions.findByImpiantoIdAndIdNotAndDataProgrammazioneBefore(current.getImpianto().getId(), id, access.start(), org.springframework.data.domain.PageRequest.of(page, size, org.springframework.data.domain.Sort.by("dataProgrammazione").descending().and(org.springframework.data.domain.Sort.by("id"))));
+        return new PageResponse<>(result.getContent().stream().map(this::response).toList(), page, size, result.getTotalElements(), result.getTotalPages());
     }
+
+    private boolean isAdmin() { return access.admin(); }
 
     private void validateTimes(Request request) {
         if (request.dataFine() != null && (request.dataInizio() == null || request.dataFine().isBefore(request.dataInizio()))) {

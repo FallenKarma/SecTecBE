@@ -64,6 +64,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/change-password", "/api/v1/users/*/welcome-email").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/clienti/*/impianti").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/interventi/*/storico").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/impianti/*/coordinate/ricalcola").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/impianti/*/articoli").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/impianti/*/clienti").authenticated()
